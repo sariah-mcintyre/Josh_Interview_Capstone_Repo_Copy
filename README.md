@@ -1,2 +1,2 @@
-# Team-35-Capstone-
+# Team-35-Capstone
 Repository for team code
