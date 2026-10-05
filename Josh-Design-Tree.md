@@ -8,24 +8,31 @@ the "MicroPDV Resources" folder. Every other file will be saved inside "MicroPDV
 # Design Tree:
  
   **MicroPDV Auto Alignment.py**
+  
     - Main executable script. This file will "run" the program.
    
   **Driver_Class.py as dc**
+  
     - Defines the abstract class used for class instantiation for interfacing unique hardware with GUI controls.
    
   **Drivers.py as d**
+  
     - Defines each driver class for each specific hardware by inheriting the driver family class. Driver functions will control the hardware actuation and acquisition (motors, sensors, etc.).
    
   **GUI.py**
+  
     - Defines functions relating to the user level GUI operation. This defines the interface between the user with the real time display, the controls which will send commands to the drivers, and the settings.
    
   **GUI_utils.py as gu**
+  
     - A collection of helper functions for the GUI such as visual features (sliders, buttons, etc.) or back end features (saving settings, processing a command, etc.).
    
   **Testing.py as test**
+  
     - A collection of sub tests. Tests should be created to be simple and run feedback through the command line instead of the GUI. Tests should be designed to test the functionality of isolated GUI features, driver features, or the integration of either.
    
   **Settings.json**
+  
     - Settings for the visual, process, and driver preferences.
  
  
