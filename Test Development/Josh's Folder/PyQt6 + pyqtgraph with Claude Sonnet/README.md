@@ -1,0 +1,1 @@
+# PyQt6 + pyqtgraph with Claude Sonnet

@@ -1,0 +1,1 @@
+# PyQt6 + pyqtgraph with ChatGPT 6
