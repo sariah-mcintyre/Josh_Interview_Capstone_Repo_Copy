@@ -1,0 +1,94 @@
+{
+    "terminal": {
+        "verbose": true
+    },
+
+    "paths": {
+        "saved_data": "Saved Data",
+        "visuals": "GUI Visuals",
+        "logo_lanl": "GUI Visuals/LANL_Logo.png",
+        "logo_byu": "GUI Visuals/BYU_Capstone_Logo.png",
+        "window_icon": "GUI Visuals/Window_Icon.png"
+    },
+
+    "gui": {
+        "app_title": "MicroPDV Auto Alignment",
+        "logo_screen_size": [920, 560],
+        "control_screen_size": [1200, 700],
+        "logo_height_large": 110,
+        "logo_height_small": 44,
+        "camera_refresh_hz": 10,
+
+        "controls": {
+            "slider": true,
+            "jog_buttons": true,
+            "position_readout": true,
+            "camera_feed": true,
+            "center_button": true,
+            "align_button": true,
+            "explain_button": true,
+            "settings_button": true,
+            "verbose_checkbox": true,
+            "compressed_logos": true
+        },
+
+        "theme": {
+            "navy": "#002E5D",
+            "royal": "#0047BA",
+            "white": "#FFFFFF",
+            "background": "#141414",
+            "panel": "#1E1E1E",
+            "border": "#2C2C2C",
+            "text": "#FFFFFF",
+            "text_muted": "#9A9A9A",
+            "medium_gray": "#666666",
+            "highlight": "#1FB3D1",
+            "success": "#10A170",
+            "warning": "#FFB700",
+            "error": "#E61744"
+        }
+    },
+
+    "drivers": {
+        "camera": {
+            "type": "PlaceholderCamera",
+            "resolution": [640, 480]
+        },
+        "power_meter": {
+            "type": "PlaceholderPowerMeter"
+        }
+    },
+
+    "axes": [
+        {
+            "key": "x", "label": "X", "enabled": true, "driver": "PlaceholderAxis",
+            "motion_phrase": "Translating X by",
+            "units": "microns", "units_short": "µm",
+            "min": -1000, "max": 1000, "start": 0, "jog_fine": 1, "jog_coarse": 10
+        },
+        {
+            "key": "y", "label": "Y", "enabled": true, "driver": "PlaceholderAxis",
+            "motion_phrase": "Translating Y by",
+            "units": "microns", "units_short": "µm",
+            "min": -1000, "max": 1000, "start": 0, "jog_fine": 1, "jog_coarse": 10
+        },
+        {
+            "key": "z", "label": "Z", "enabled": true, "driver": "PlaceholderAxis",
+            "motion_phrase": "Translating Z by",
+            "units": "microns", "units_short": "µm",
+            "min": -1000, "max": 1000, "start": 0, "jog_fine": 1, "jog_coarse": 10
+        },
+        {
+            "key": "tip", "label": "tip", "enabled": true, "driver": "PlaceholderAxis",
+            "motion_phrase": "Tipping by",
+            "units": "microdegrees", "units_short": "µ°",
+            "min": -10000, "max": 10000, "start": 0, "jog_fine": 10, "jog_coarse": 100
+        },
+        {
+            "key": "tilt", "label": "tilt", "enabled": true, "driver": "PlaceholderAxis",
+            "motion_phrase": "Tilting by",
+            "units": "microdegrees", "units_short": "µ°",
+            "min": -10000, "max": 10000, "start": 0, "jog_fine": 10, "jog_coarse": 100
+        }
+    ]
+}
