@@ -1,0 +1,27 @@
+{
+  "logging": {
+    "terminal_feedback": true,
+    "level": "INFO"
+  },
+  "gui": {
+    "show_advanced_controls": true,
+    "highlight_on_hover": true,
+    "show_axis_controls": true,
+    "show_camera_feed": true,
+    "window_width": 1280,
+    "window_height": 760
+  },
+  "application": {
+    "window_width": 1200,
+    "window_height": 800
+  },
+  "drivers": {
+    "mode": "placeholder"
+  },
+  "controls": {
+    "translation_range_microns": 1000,
+    "rotation_range_microdegrees": 1000,
+    "jog_small": 1.0,
+    "jog_large": 10.0
+  }
+}

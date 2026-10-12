@@ -1,1 +1,0 @@
-# Tkinter + Matplotlib with ChatGPT 5

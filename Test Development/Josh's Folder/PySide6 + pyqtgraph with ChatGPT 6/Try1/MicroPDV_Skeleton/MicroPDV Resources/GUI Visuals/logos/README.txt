@@ -1,0 +1,1 @@
+Place approved LANL ultramarine logo asset here as lanl_ultramarine.png. The GUI currently displays text if this asset is absent. Replace the BYU Capstone text placeholder in GUI.py with an approved logo asset when available.

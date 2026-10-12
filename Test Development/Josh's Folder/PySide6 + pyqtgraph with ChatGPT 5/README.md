@@ -1,1 +1,0 @@
-# PySide6 + pyqtgraph with ChatGPT 5
