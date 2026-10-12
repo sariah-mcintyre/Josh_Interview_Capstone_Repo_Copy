@@ -1,0 +1,200 @@
+{
+  "app": {
+    "name": "MicroPDV Auto Alignment",
+    "version": "0.1.0",
+    "organization": "BYU Capstone Team 35"
+  },
+
+  "logging": {
+    "verbose_default": true,
+    "show_timestamps": true,
+    "log_polling": false
+  },
+
+  "visuals": {
+    "lanl_logo": "GUI Visuals/lanl_logo.png",
+    "byu_capstone_logo": "GUI Visuals/byu_capstone_logo.png",
+    "app_icon": "GUI Visuals/app_icon.png",
+    "checkmark": "GUI Visuals/checkmark.png",
+    "stylesheet": "GUI Visuals/style.qss"
+  },
+
+  "placeholder_visuals": {
+    "lanl_logo": {"kind": "logo", "title": "LOS ALAMOS", "subtitle": "NATIONAL LABORATORY", "size": [1200, 360]},
+    "byu_capstone_logo": {"kind": "logo", "title": "BYU", "subtitle": "CAPSTONE", "size": [1200, 360]},
+    "app_icon": {"kind": "icon", "size": [256, 256]},
+    "checkmark": {"kind": "checkmark", "size": [64, 64]}
+  },
+
+  "theme": {
+    "palette": {
+      "navy": "#002E5D",
+      "white": "#FFFFFF",
+      "royal": "#0047BA",
+      "dark_gray": "#141414",
+      "medium_gray": "#666666",
+      "info_dark": "#006073",
+      "info": "#1FB3D1",
+      "success_dark": "#006141",
+      "success": "#10A170",
+      "warning_dark": "#8C3A00",
+      "warning": "#FFB700",
+      "error_dark": "#A3082A",
+      "error": "#E61744"
+    },
+    "roles": {
+      "background": "navy",
+      "panel": "rgba(20, 20, 20, 90)",
+      "border": "info",
+      "accent": "info",
+      "text": "white",
+      "text_muted": "rgba(255, 255, 255, 175)",
+      "text_on_accent": "dark_gray",
+      "groove": "dark_gray",
+      "hover_fill": "royal",
+      "hover_border": "white",
+      "pressed_fill": "info_dark",
+      "button_fill": "royal",
+      "button_hover_fill": "info",
+      "success_fill": "success_dark",
+      "success_border": "success",
+      "danger_fill": "error_dark",
+      "danger_border": "error",
+      "status_info": "info",
+      "status_success": "success",
+      "status_warning": "warning",
+      "status_error": "error",
+      "disabled_text": "rgba(255, 255, 255, 80)",
+      "disabled_border": "rgba(31, 179, 209, 70)",
+      "camera_background": "#000000"
+    }
+  },
+
+  "fonts": {
+    "families": ["Segoe UI", "Inter", "Helvetica Neue", "Arial"],
+    "mono_families": ["Cascadia Mono", "Consolas", "Courier New"],
+    "size_base": 11,
+    "size_small": 9,
+    "size_large": 13,
+    "size_axis": 18,
+    "size_title": 26,
+    "size_button_big": 24
+  },
+
+  "gui": {
+    "screen_fraction_limit": 0.92,
+    "logo_screen": {"size": [960, 560], "min_size": [760, 460]},
+    "control_screen": {"size": [1440, 840], "min_size": [1180, 700]},
+    "logos": {"splash_height": 118, "compact_height": 36},
+    "camera": {"placeholder_size": [640, 480], "show_caption": true, "caption": "CAMERA FEED"},
+    "behavior": {
+      "slider_tracking": true,
+      "slider_wheel_enabled": true,
+      "confirm_power_off": true
+    },
+    "busy_messages": {
+      "connect": "Connecting hardware...",
+      "center": "Centering...",
+      "align": "Optimizing power...",
+      "test_connections": "Testing connections..."
+    },
+    "idle_message": "Ready",
+    "features": {
+      "camera_feed": true,
+      "compact_logos": true,
+      "status_line": true,
+      "test_connections": true,
+      "center": true,
+      "align": true,
+      "explain_controls": true,
+      "settings": true,
+      "verbose_terminal": true,
+      "power_off": true
+    },
+    "screens": {
+      "settings": {"title": "Settings", "text": "Settings set here", "size": [640, 420], "min_size": [420, 300]},
+      "explain_controls": {"title": "Explain Controls", "text": "Explain controls here", "size": [640, 420], "min_size": [420, 300]}
+    },
+    "layout": {
+      "screen_margin": 14,
+      "frame_padding": 26,
+      "section_spacing": 22,
+      "axis_row_spacing": 14,
+      "axis_row_max_height": 100,
+      "axis_cell_spacing": 14,
+      "slider_frame_height": 62,
+      "slider_min_height": 36,
+      "slider_frame_padding": 16,
+      "readout_column_width": 128,
+      "jog_button_width": 46,
+      "jog_button_height": 44,
+      "jog_button_spacing": 6,
+      "jog_icon_size": 24,
+      "button_row_spacing": 16,
+      "big_button_min_width": 200,
+      "big_button_min_height": 84,
+      "side_button_min_width": 190,
+      "power_button_min_width": 160
+    }
+  },
+
+  "axes": [
+    {"id": "x", "label": "X", "driver": "stage_x", "enabled": true, "slider_resolution": 0.5, "fine_step": 1.0, "coarse_step": 10.0},
+    {"id": "y", "label": "Y", "driver": "stage_y", "enabled": true, "slider_resolution": 0.5, "fine_step": 1.0, "coarse_step": 10.0},
+    {"id": "z", "label": "Z", "driver": "stage_z", "enabled": true, "slider_resolution": 0.5, "fine_step": 1.0, "coarse_step": 10.0},
+    {"id": "tip", "label": "Tip", "driver": "stage_tip", "enabled": true, "slider_resolution": 5.0, "fine_step": 10.0, "coarse_step": 100.0},
+    {"id": "tilt", "label": "Tilt", "driver": "stage_tilt", "enabled": true, "slider_resolution": 5.0, "fine_step": 10.0, "coarse_step": 100.0}
+  ],
+
+  "drivers": {
+    "stage_x": {
+      "class": "SimulatedStage", "enabled": true,
+      "options": {"units": "µm", "units_long": "microns", "action": "Translating X", "min": -500.0, "max": 500.0, "home": 0.0}
+    },
+    "stage_y": {
+      "class": "SimulatedStage", "enabled": true,
+      "options": {"units": "µm", "units_long": "microns", "action": "Translating Y", "min": -500.0, "max": 500.0, "home": 0.0}
+    },
+    "stage_z": {
+      "class": "SimulatedStage", "enabled": true,
+      "options": {"units": "µm", "units_long": "microns", "action": "Translating Z", "min": -500.0, "max": 500.0, "home": 0.0}
+    },
+    "stage_tip": {
+      "class": "SimulatedStage", "enabled": true,
+      "options": {"units": "µdeg", "units_long": "microdegrees", "action": "Tipping", "min": -5000.0, "max": 5000.0, "home": 0.0}
+    },
+    "stage_tilt": {
+      "class": "SimulatedStage", "enabled": true,
+      "options": {"units": "µdeg", "units_long": "microdegrees", "action": "Tilting", "min": -5000.0, "max": 5000.0, "home": 0.0}
+    },
+    "camera": {
+      "class": "SimulatedCamera", "enabled": true,
+      "options": {"width": 640, "height": 480}
+    },
+    "power_sensor": {
+      "class": "SimulatedPowerSensor", "enabled": true,
+      "options": {"units": "dBm", "baseline": -40.0}
+    }
+  },
+
+  "threads": {
+    "position_poll_ms": 100,
+    "camera_poll_ms": 33,
+    "power_poll_ms": 250,
+    "shutdown_timeout_ms": 3000
+  },
+
+  "vision": {
+    "camera_driver": "camera",
+    "placeholder_duration_s": 0.4
+  },
+
+  "power_optimization": {
+    "sensor_driver": "power_sensor",
+    "placeholder_duration_s": 0.4
+  },
+
+  "experiment": {
+    "enabled": false
+  }
+}

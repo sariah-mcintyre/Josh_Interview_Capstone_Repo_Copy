@@ -1,0 +1,207 @@
+/* Theme template for MicroPDV Auto Alignment.
+   Tokens such as @background@ or @font_size_base@ are filled in from the "theme" and "fonts" sections of
+   settings.json (see GUI_utils.build_stylesheet), so colours and sizes are never edited here. */
+
+* {
+    font-size: @font_size_base@pt;
+    color: @text@;
+}
+
+QWidget#Screen,
+QDialog#Screen {
+    background-color: @background@;
+}
+
+QFrame#ScreenFrame {
+    background-color: transparent;
+    border: 2px solid @border@;
+    border-radius: 14px;
+}
+
+/* ---- labels ---- */
+QLabel {
+    background: transparent;
+    border: none;
+}
+QLabel#Title {
+    font-size: @font_size_title@pt;
+    font-weight: 700;
+}
+QLabel#Subtitle {
+    color: @text_muted@;
+    font-size: @font_size_large@pt;
+}
+QLabel#Caption {
+    color: @text_muted@;
+    font-size: @font_size_large@pt;
+    font-weight: 600;
+}
+QLabel#AxisName {
+    font-size: @font_size_axis@pt;
+    font-weight: 700;
+}
+QLabel#CurPos {
+    background-color: @panel@;
+    border: 1px solid @border@;
+    border-radius: 6px;
+    padding: 3px 6px;
+}
+QLabel#PlaceholderText {
+    font-size: @font_size_title@pt;
+    font-weight: 600;
+}
+QLabel#Status {
+    color: @text_muted@;
+}
+QLabel#Status[level="info"]    { color: @status_info@; }
+QLabel#Status[level="success"] { color: @status_success@; }
+QLabel#Status[level="warning"] { color: @status_warning@; }
+QLabel#Status[level="error"]   { color: @status_error@; }
+
+/* ---- slider panel (highlights while the mouse is over it) ---- */
+QFrame#SliderFrame {
+    background-color: @panel@;
+    border: 1px solid @border@;
+    border-radius: 12px;
+}
+QFrame#SliderFrame[hovered="true"] {
+    background-color: @hover_fill@;
+    border: 1px solid @hover_border@;
+}
+
+QSlider {
+    background: transparent;
+}
+QSlider::groove:horizontal {
+    height: 8px;
+    background: @groove@;
+    border: 1px solid @border@;
+    border-radius: 5px;
+}
+QSlider::handle:horizontal {
+    width: 20px;
+    height: 20px;
+    margin: -9px 0px;
+    background: @text@;
+    border: 3px solid @border@;
+    border-radius: 13px;
+}
+QSlider::handle:horizontal:hover {
+    background: @accent@;
+    border-color: @text@;
+}
+QSlider::handle:horizontal:pressed {
+    background: @pressed_fill@;
+    border-color: @text@;
+}
+QSlider::handle:horizontal:disabled {
+    background: @disabled_text@;
+    border-color: @disabled_border@;
+}
+
+/* ---- camera ---- */
+QFrame#CameraFrame {
+    background-color: @camera_background@;
+    border: 1px solid @border@;
+    border-radius: 8px;
+}
+
+/* ---- buttons ---- */
+QPushButton {
+    background-color: @panel@;
+    border: 1px solid @border@;
+    border-radius: 8px;
+    padding: 8px 18px;
+    font-weight: 600;
+}
+QPushButton:hover {
+    background-color: @hover_fill@;
+    border-color: @hover_border@;
+}
+QPushButton:pressed {
+    background-color: @pressed_fill@;
+}
+QPushButton[variant="primary"] {
+    background-color: @button_fill@;
+    border: 2px solid @border@;
+}
+QPushButton[variant="primary"]:hover {
+    background-color: @button_hover_fill@;
+    border-color: @hover_border@;
+    color: @text_on_accent@;
+}
+QPushButton[variant="primary"]:pressed {
+    background-color: @pressed_fill@;
+    color: @text@;
+}
+QPushButton[variant="start"] {
+    background-color: @success_fill@;
+    border: 2px solid @success_border@;
+}
+QPushButton[variant="start"]:hover {
+    background-color: @success_border@;
+    border-color: @hover_border@;
+    color: @text_on_accent@;
+}
+QPushButton[variant="start"]:pressed {
+    background-color: @success_fill@;
+    color: @text@;
+}
+QPushButton[variant="danger"] {
+    background-color: @danger_fill@;
+    border: 2px solid @danger_border@;
+}
+QPushButton[variant="danger"]:hover {
+    background-color: @danger_border@;
+    border-color: @hover_border@;
+}
+QPushButton[variant="danger"]:pressed {
+    background-color: @danger_fill@;
+}
+QPushButton[scale="large"] {
+    font-size: @font_size_button_big@pt;
+    padding: 16px 32px;
+    border-radius: 12px;
+}
+QPushButton#JogButton {
+    padding: 0px;
+    border-radius: 8px;
+}
+QPushButton:disabled,
+QPushButton[variant]:disabled {
+    background-color: transparent;
+    border: 1px solid @disabled_border@;
+    color: @disabled_text@;
+}
+
+/* ---- check box ---- */
+QCheckBox {
+    background: transparent;
+    spacing: 10px;
+}
+QCheckBox::indicator {
+    width: 20px;
+    height: 20px;
+    background-color: @panel@;
+    border: 2px solid @border@;
+    border-radius: 5px;
+}
+QCheckBox::indicator:hover {
+    background-color: @hover_fill@;
+    border-color: @hover_border@;
+}
+QCheckBox::indicator:checked {
+    background-color: @accent@;
+    image: url("@check_icon@");
+}
+
+/* ---- dialogs and tooltips ---- */
+QMessageBox {
+    background-color: @background@;
+}
+QToolTip {
+    background-color: @background@;
+    color: @text@;
+    border: 1px solid @border@;
+    padding: 4px 8px;
+}

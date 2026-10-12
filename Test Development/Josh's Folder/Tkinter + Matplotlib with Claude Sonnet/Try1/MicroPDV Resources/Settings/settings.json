@@ -1,0 +1,237 @@
+{
+  "app": {
+    "title": "MicroPDV Auto Alignment",
+    "subtitle": "Automated fiber alignment for micro-PDV probes",
+    "verbose_default": true,
+    "confirm_power_off": true
+  },
+
+  "visuals": {
+    "icon": "app_icon.png",
+    "logos": {
+      "lanl": {
+        "title": "Los Alamos National Laboratories",
+        "file": "lanl_logo.png"
+      },
+      "byu_capstone": {
+        "title": "BYU Capstone",
+        "file": "byu_capstone_logo.png"
+      }
+    },
+    "logo_sizes": {
+      "logo_screen": { "max_width": 560, "max_height": 120 },
+      "control_screen": { "max_width": 170, "max_height": 40 }
+    },
+    "windows": {
+      "logo_screen": { "width": 940, "height": 580, "min_width": 780, "min_height": 500 },
+      "control_screen": { "width": 1280, "height": 760, "min_width": 1060, "min_height": 640 },
+      "popup": { "width": 520, "height": 300 }
+    },
+    "metrics": {
+      "border_width": 2,
+      "corner_radius": 8,
+      "screen_margin": 12,
+      "screen_padding": 20,
+      "gap": 10
+    },
+    "colors": {
+      "palette": {
+        "navy": "#002E5D",
+        "white": "#FFFFFF",
+        "royal": "#0047BA",
+        "dark_gray": "#141414",
+        "medium_gray": "#666666",
+        "info_dark": "#006073",
+        "info_light": "#1FB3D1",
+        "success_dark": "#006141",
+        "success_light": "#10A170",
+        "warning_dark": "#8C3A00",
+        "warning_light": "#FFB700",
+        "error_dark": "#A3082A",
+        "error_light": "#E61744",
+        "camera_black": "#000000"
+      },
+      "roles": {
+        "background": "navy",
+        "text": "white",
+        "text_muted": "info_light",
+        "text_disabled": "medium_gray",
+        "border": "info_light",
+        "border_disabled": "medium_gray",
+        "focus_ring": "warning_light",
+        "field_background": "dark_gray",
+        "field_text": "white",
+        "button_disabled_fill": "dark_gray",
+        "button_disabled_text": "medium_gray",
+        "slider_track": "dark_gray",
+        "slider_zero_mark": "medium_gray",
+        "slider_fill": "info_light",
+        "slider_knob": "white",
+        "slider_knob_border": "info_light",
+        "slider_hover_background": "royal",
+        "checkbox_fill": "info_light",
+        "checkbox_check": "navy",
+        "camera_background": "camera_black",
+        "camera_text": "medium_gray"
+      }
+    },
+    "button_styles": {
+      "primary": {
+        "fill": "royal", "text": "white", "border": "info_light",
+        "hover_fill": "info_light", "hover_text": "navy", "pressed_fill": "info_dark"
+      },
+      "secondary": {
+        "fill": "navy", "text": "white", "border": "info_light",
+        "hover_fill": "royal", "hover_text": "white", "pressed_fill": "info_dark"
+      },
+      "jog": {
+        "fill": "navy", "text": "info_light", "border": "info_light",
+        "hover_fill": "info_light", "hover_text": "navy", "pressed_fill": "royal"
+      },
+      "info": {
+        "fill": "info_dark", "text": "white", "border": "info_light",
+        "hover_fill": "info_light", "hover_text": "navy", "pressed_fill": "royal"
+      },
+      "success": {
+        "fill": "success_dark", "text": "white", "border": "success_light",
+        "hover_fill": "success_light", "hover_text": "dark_gray", "pressed_fill": "info_dark"
+      },
+      "danger": {
+        "fill": "error_dark", "text": "white", "border": "error_light",
+        "hover_fill": "error_light", "hover_text": "white", "pressed_fill": "dark_gray"
+      }
+    },
+    "fonts": {
+      "family": "Segoe UI",
+      "fallback_family": "Helvetica",
+      "styles": {
+        "title": { "size": 28, "weight": "bold" },
+        "subtitle": { "size": 13, "weight": "normal" },
+        "heading": { "size": 16, "weight": "bold" },
+        "body": { "size": 12, "weight": "normal" },
+        "button": { "size": 12, "weight": "bold" },
+        "button_large": { "size": 22, "weight": "bold" },
+        "axis_label": { "size": 15, "weight": "bold" },
+        "readout": { "size": 12, "weight": "bold", "family": "Consolas" },
+        "caption": { "size": 13, "weight": "bold" },
+        "message": { "size": 22, "weight": "bold" }
+      }
+    }
+  },
+
+  "gui": {
+    "refresh_ms": 33,
+    "slider_commit_delay_ms": 250,
+    "slider_settle_s": 0.35,
+    "connection_flash_ms": 1200,
+    "features": {
+      "camera_feed": true,
+      "compact_logos": true,
+      "test_connections": true,
+      "center_button": true,
+      "align_button": true,
+      "explain_controls_button": true,
+      "settings_button": true,
+      "verbose_checkbox": true,
+      "power_off_button": true
+    },
+    "camera": {
+      "driver": "camera",
+      "blank_frame_size": [480, 640],
+      "placeholder_font_size": 20
+    },
+    "labels": {
+      "start": "Start",
+      "settings": "Settings",
+      "explain_controls": "Explain Controls",
+      "verbose_terminal": "Verbose Terminal",
+      "center": "CENTER",
+      "center_busy": "CENTERING\u2026",
+      "align": "ALIGN",
+      "align_busy": "ALIGNING\u2026",
+      "test_connections": "Test Connections",
+      "power_off": "Power Off",
+      "slide_caption": "Slide",
+      "jog_caption": "Jog",
+      "camera_placeholder": "Camera feed",
+      "settings_screen_title": "Settings",
+      "settings_screen_body": "Settings set here",
+      "explain_screen_title": "Explain Controls",
+      "explain_screen_body": "Explain controls here",
+      "close": "Close",
+      "confirm_title": "Power Off",
+      "confirm_power_off": "Power off the MicroPDV Auto Alignment system?",
+      "yes": "Yes",
+      "no": "No"
+    }
+  },
+
+  "axes": [
+    {
+      "id": "x", "label": "X", "driver": "stage", "enabled": true,
+      "unit": "microns", "unit_symbol": "\u00b5m", "move_phrase": "Translating X",
+      "min": -500.0, "max": 500.0, "fine_step": 1.0, "coarse_step": 10.0, "decimals": 1
+    },
+    {
+      "id": "y", "label": "Y", "driver": "stage", "enabled": true,
+      "unit": "microns", "unit_symbol": "\u00b5m", "move_phrase": "Translating Y",
+      "min": -500.0, "max": 500.0, "fine_step": 1.0, "coarse_step": 10.0, "decimals": 1
+    },
+    {
+      "id": "z", "label": "Z", "driver": "stage", "enabled": true,
+      "unit": "microns", "unit_symbol": "\u00b5m", "move_phrase": "Translating Z",
+      "min": -500.0, "max": 500.0, "fine_step": 1.0, "coarse_step": 10.0, "decimals": 1
+    },
+    {
+      "id": "tip", "label": "Tip", "driver": "stage", "enabled": true,
+      "unit": "microdegrees", "unit_symbol": "\u00b5\u00b0", "move_phrase": "Tipping",
+      "min": -5000.0, "max": 5000.0, "fine_step": 10.0, "coarse_step": 100.0, "decimals": 0
+    },
+    {
+      "id": "tilt", "label": "Tilt", "driver": "stage", "enabled": true,
+      "unit": "microdegrees", "unit_symbol": "\u00b5\u00b0", "move_phrase": "Tilting",
+      "min": -5000.0, "max": 5000.0, "fine_step": 10.0, "coarse_step": 100.0, "decimals": 0
+    }
+  ],
+
+  "drivers": {
+    "stage": {
+      "class": "PlaceholderStageDriver",
+      "enabled": true,
+      "poll_hz": 10,
+      "connection": { "port": "COM3", "baudrate": 115200 }
+    },
+    "camera": {
+      "class": "PlaceholderCameraDriver",
+      "enabled": true,
+      "poll_hz": 15,
+      "connection": { "device_index": 0 }
+    },
+    "pdv": {
+      "class": "PlaceholderPDVDriver",
+      "enabled": true,
+      "poll_hz": 20,
+      "connection": { "host": "127.0.0.1", "port": 5025 }
+    }
+  },
+
+  "processes": {
+    "centering": {
+      "camera_driver": "camera",
+      "motion_driver": "stage",
+      "tolerance_px": 2,
+      "max_iterations": 20,
+      "placeholder_duration_s": 1.0
+    },
+    "power_optimization": {
+      "power_driver": "pdv",
+      "motion_driver": "stage",
+      "algorithm": "hill_climb",
+      "max_iterations": 50,
+      "placeholder_duration_s": 1.5
+    },
+    "experiment": {
+      "file_prefix": "micropdv_run"
+    }
+  }
+}
