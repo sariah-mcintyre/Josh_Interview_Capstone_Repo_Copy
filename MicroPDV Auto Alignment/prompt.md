@@ -1,3 +1,5 @@
+Use PyQt6, PyQtGraph, logging, and time, at least... maybe other libraries.
+
 # This AI prompt as two purposes: 
 1. Create a professional, seamless, optimized GUI based on this prompt and visually identical to "MicroPDV Auto Alignment.pdf". The files with the most complexity will be control_tab.py, log_tab.py, project_start.py, settings_tab.py, and app_utils.py. Details below.
 2. Ensure a working skeleton code that can be filled in later. Every other file not specified above should be as simple as functionally possible while implementing every requirement specified in this prompt. There should be many place holder functions that will change as the project developes. 
