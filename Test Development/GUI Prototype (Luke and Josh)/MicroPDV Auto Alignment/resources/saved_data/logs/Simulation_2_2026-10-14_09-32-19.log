@@ -1,0 +1,550 @@
+# Project: Simulation 2 | Started: 2026-10-14 09:32:19
+2026-10-14 09:31:34 [INPUT ] step set: 100 um / 100 udeg
+2026-10-14 09:31:50 [INPUT ] setting drivers.camera = simulated
+2026-10-14 09:32:19 [INPUT ] start session, project 'Simulation 2'
+2026-10-14 09:32:19 [SYSTEM] [sim-motors] connected
+2026-10-14 09:32:19 [SYSTEM] [sim-power] connected
+2026-10-14 09:32:19 [SYSTEM] [sim-camera] connected
+2026-10-14 09:32:19 [OUTPUT] motion finished: x=0.0 y=0.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:40 [INPUT ] jog Y +100
+2026-10-14 09:32:40 [OUTPUT] move to x=0.0 y=100.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:40 [OUTPUT] motion finished: x=0.0 y=100.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:41 [INPUT ] jog Y +100
+2026-10-14 09:32:41 [OUTPUT] move to x=0.0 y=200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:41 [OUTPUT] motion finished: x=0.0 y=200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:43 [INPUT ] jog Y +100
+2026-10-14 09:32:43 [OUTPUT] move to x=0.0 y=300.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:43 [OUTPUT] motion finished: x=0.0 y=300.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:44 [INPUT ] jog Y -100
+2026-10-14 09:32:44 [OUTPUT] move to x=0.0 y=200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:44 [OUTPUT] motion finished: x=0.0 y=200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:44 [INPUT ] jog Y -100
+2026-10-14 09:32:44 [OUTPUT] move to x=0.0 y=100.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:44 [OUTPUT] motion finished: x=0.0 y=100.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:44 [INPUT ] jog Y -100
+2026-10-14 09:32:44 [OUTPUT] move to x=0.0 y=0.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:44 [OUTPUT] motion finished: x=0.0 y=0.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:44 [INPUT ] jog Y -100
+2026-10-14 09:32:44 [OUTPUT] move to x=0.0 y=-100.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:44 [OUTPUT] motion finished: x=0.0 y=-100.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:45 [INPUT ] jog Y -100
+2026-10-14 09:32:45 [OUTPUT] move to x=0.0 y=-200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:45 [OUTPUT] motion finished: x=0.0 y=-200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:45 [INPUT ] jog Y -100
+2026-10-14 09:32:45 [OUTPUT] move to x=0.0 y=-300.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:45 [OUTPUT] motion finished: x=0.0 y=-300.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:45 [INPUT ] jog Y -100
+2026-10-14 09:32:45 [OUTPUT] move to x=0.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:45 [OUTPUT] motion finished: x=0.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:52 [INPUT ] jog X +100
+2026-10-14 09:32:52 [OUTPUT] move to x=100.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:52 [OUTPUT] motion finished: x=100.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:52 [INPUT ] jog X +100
+2026-10-14 09:32:52 [OUTPUT] move to x=200.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:52 [OUTPUT] motion finished: x=200.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:52 [INPUT ] jog X +100
+2026-10-14 09:32:52 [OUTPUT] move to x=300.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:52 [OUTPUT] motion finished: x=300.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:52 [INPUT ] jog X +100
+2026-10-14 09:32:52 [OUTPUT] move to x=400.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:52 [OUTPUT] motion finished: x=400.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:53 [INPUT ] jog X +100
+2026-10-14 09:32:53 [OUTPUT] move to x=500.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:53 [OUTPUT] motion finished: x=500.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:53 [INPUT ] jog X +100
+2026-10-14 09:32:53 [OUTPUT] move to x=600.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:53 [OUTPUT] motion finished: x=600.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:53 [INPUT ] jog X +100
+2026-10-14 09:32:53 [OUTPUT] move to x=700.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:53 [OUTPUT] motion finished: x=700.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:53 [INPUT ] jog X +100
+2026-10-14 09:32:53 [OUTPUT] move to x=800.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:53 [OUTPUT] motion finished: x=800.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:32:55 [INPUT ] ALIGN
+2026-10-14 09:33:17 [OUTPUT] Alignment complete. Power 2.000 mW. Laser-to-target offset: 0.0 px
+2026-10-14 09:33:35 [INPUT ] jog Y +100
+2026-10-14 09:33:35 [OUTPUT] move to x=1200.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:35 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [OUTPUT] motion finished: x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-1000.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [OUTPUT] motion finished: x=1200.0 y=-1000.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-1100.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-1200.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-1300.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-1400.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [OUTPUT] motion finished: x=1200.0 y=-1300.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-1500.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-1600.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-1700.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-1800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-1900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [OUTPUT] motion finished: x=1200.0 y=-1800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:36 [INPUT ] jog Y -100
+2026-10-14 09:33:36 [OUTPUT] move to x=1200.0 y=-2000.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:37 [OUTPUT] motion finished: x=1200.0 y=-2000.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:37 [INPUT ] jog Y +100
+2026-10-14 09:33:37 [OUTPUT] move to x=1200.0 y=-1900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:37 [OUTPUT] motion finished: x=1200.0 y=-1900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:37 [INPUT ] jog Y +100
+2026-10-14 09:33:37 [OUTPUT] move to x=1200.0 y=-1800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:37 [OUTPUT] motion finished: x=1200.0 y=-1800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:37 [INPUT ] jog Y +100
+2026-10-14 09:33:37 [OUTPUT] move to x=1200.0 y=-1700.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:37 [OUTPUT] motion finished: x=1200.0 y=-1700.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:37 [INPUT ] jog Y +100
+2026-10-14 09:33:37 [OUTPUT] move to x=1200.0 y=-1600.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:37 [OUTPUT] motion finished: x=1200.0 y=-1600.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:37 [INPUT ] jog Y +100
+2026-10-14 09:33:37 [OUTPUT] move to x=1200.0 y=-1500.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:37 [OUTPUT] motion finished: x=1200.0 y=-1500.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:38 [INPUT ] jog Y +100
+2026-10-14 09:33:38 [OUTPUT] move to x=1200.0 y=-1400.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:38 [OUTPUT] motion finished: x=1200.0 y=-1400.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:38 [INPUT ] jog Y +100
+2026-10-14 09:33:38 [OUTPUT] move to x=1200.0 y=-1300.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:38 [OUTPUT] motion finished: x=1200.0 y=-1300.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:38 [INPUT ] jog Y +100
+2026-10-14 09:33:38 [OUTPUT] move to x=1200.0 y=-1200.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:38 [OUTPUT] motion finished: x=1200.0 y=-1200.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:38 [INPUT ] jog Y +100
+2026-10-14 09:33:38 [OUTPUT] move to x=1200.0 y=-1100.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:38 [OUTPUT] motion finished: x=1200.0 y=-1100.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:38 [INPUT ] jog Y +100
+2026-10-14 09:33:38 [OUTPUT] move to x=1200.0 y=-1000.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:38 [OUTPUT] motion finished: x=1200.0 y=-1000.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:38 [INPUT ] jog Y +100
+2026-10-14 09:33:38 [OUTPUT] move to x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:39 [OUTPUT] motion finished: x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:39 [INPUT ] jog Y +100
+2026-10-14 09:33:39 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:39 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:40 [INPUT ] jog Y -100
+2026-10-14 09:33:40 [OUTPUT] move to x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:40 [OUTPUT] motion finished: x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:41 [INPUT ] jog Y -100
+2026-10-14 09:33:41 [OUTPUT] move to x=1200.0 y=-1000.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:41 [OUTPUT] motion finished: x=1200.0 y=-1000.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:41 [INPUT ] jog Y +100
+2026-10-14 09:33:41 [OUTPUT] move to x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:41 [OUTPUT] motion finished: x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:41 [INPUT ] jog Y +100
+2026-10-14 09:33:41 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:41 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:41 [INPUT ] jog Y +100
+2026-10-14 09:33:41 [OUTPUT] move to x=1200.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:42 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:42 [INPUT ] jog Y -100
+2026-10-14 09:33:42 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:42 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:42 [INPUT ] jog Y -100
+2026-10-14 09:33:42 [OUTPUT] move to x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:42 [OUTPUT] motion finished: x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:43 [INPUT ] jog Y +100
+2026-10-14 09:33:43 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:43 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:55 [INPUT ] jog X -100
+2026-10-14 09:33:55 [OUTPUT] move to x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:55 [OUTPUT] motion finished: x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:55 [INPUT ] jog X +100
+2026-10-14 09:33:55 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:33:55 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:27 [INPUT ] jog Tilt +100
+2026-10-14 09:34:27 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:27 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:28 [INPUT ] jog Tilt +100
+2026-10-14 09:34:28 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99800.0
+2026-10-14 09:34:28 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99800.0
+2026-10-14 09:34:28 [INPUT ] jog Tilt +100
+2026-10-14 09:34:28 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99700.0
+2026-10-14 09:34:28 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99700.0
+2026-10-14 09:34:29 [INPUT ] jog Tilt +100
+2026-10-14 09:34:29 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99600.0
+2026-10-14 09:34:29 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99600.0
+2026-10-14 09:34:29 [INPUT ] jog Tilt -100
+2026-10-14 09:34:29 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99700.0
+2026-10-14 09:34:29 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99700.0
+2026-10-14 09:34:30 [INPUT ] jog Tilt -100
+2026-10-14 09:34:30 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99800.0
+2026-10-14 09:34:30 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99800.0
+2026-10-14 09:34:30 [INPUT ] jog Tilt -100
+2026-10-14 09:34:30 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:30 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:30 [INPUT ] jog Tilt -100
+2026-10-14 09:34:30 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:30 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:30 [INPUT ] jog Tilt -100
+2026-10-14 09:34:30 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:30 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:31 [INPUT ] jog Tilt +100
+2026-10-14 09:34:31 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:31 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:31 [INPUT ] jog Tilt +100
+2026-10-14 09:34:31 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:31 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:31 [INPUT ] jog Tilt +100
+2026-10-14 09:34:31 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99800.0
+2026-10-14 09:34:31 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99800.0
+2026-10-14 09:34:32 [INPUT ] jog Tilt -100
+2026-10-14 09:34:32 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:32 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:32 [INPUT ] jog Tilt -100
+2026-10-14 09:34:32 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:32 [INPUT ] jog Tilt -100
+2026-10-14 09:34:32 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:32 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:33 [INPUT ] jog Tilt -100
+2026-10-14 09:34:33 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100200.0
+2026-10-14 09:34:33 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100200.0
+2026-10-14 09:34:33 [INPUT ] jog Tilt +100
+2026-10-14 09:34:33 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:33 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:33 [INPUT ] jog Tilt +100
+2026-10-14 09:34:33 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:33 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:34 [INPUT ] jog Tilt -100
+2026-10-14 09:34:34 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:34 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:34 [INPUT ] jog X -100
+2026-10-14 09:34:34 [OUTPUT] move to x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:34 [OUTPUT] motion finished: x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:34 [INPUT ] jog Y -100
+2026-10-14 09:34:34 [OUTPUT] move to x=1100.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:34 [OUTPUT] motion finished: x=1100.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:34 [INPUT ] jog X +100
+2026-10-14 09:34:34 [OUTPUT] move to x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:34 [OUTPUT] motion finished: x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:34 [INPUT ] jog Y +100
+2026-10-14 09:34:34 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:34 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [INPUT ] jog Y +100
+2026-10-14 09:34:35 [OUTPUT] move to x=1200.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [INPUT ] jog X -100
+2026-10-14 09:34:35 [OUTPUT] move to x=1100.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [OUTPUT] motion finished: x=1100.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [INPUT ] jog Y -100
+2026-10-14 09:34:35 [OUTPUT] move to x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [OUTPUT] motion finished: x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [INPUT ] jog X +100
+2026-10-14 09:34:35 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [INPUT ] jog X -100
+2026-10-14 09:34:35 [OUTPUT] move to x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [OUTPUT] motion finished: x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [INPUT ] jog Y +100
+2026-10-14 09:34:35 [OUTPUT] move to x=1100.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [OUTPUT] motion finished: x=1100.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [INPUT ] jog X +100
+2026-10-14 09:34:35 [OUTPUT] move to x=1200.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:35 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [INPUT ] jog X -100
+2026-10-14 09:34:36 [OUTPUT] move to x=1100.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [OUTPUT] motion finished: x=1100.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [INPUT ] jog Y -100
+2026-10-14 09:34:36 [OUTPUT] move to x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [OUTPUT] motion finished: x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [INPUT ] jog X +100
+2026-10-14 09:34:36 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [INPUT ] jog Y +100
+2026-10-14 09:34:36 [OUTPUT] move to x=1200.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [INPUT ] jog X -100
+2026-10-14 09:34:36 [OUTPUT] move to x=1100.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [OUTPUT] motion finished: x=1100.0 y=-700.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [INPUT ] jog Y -100
+2026-10-14 09:34:36 [OUTPUT] move to x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [OUTPUT] motion finished: x=1100.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:36 [INPUT ] jog X +100
+2026-10-14 09:34:36 [OUTPUT] move to x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:37 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:37 [INPUT ] jog Y -100
+2026-10-14 09:34:37 [OUTPUT] move to x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:37 [OUTPUT] motion finished: x=1200.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:37 [INPUT ] jog X +100
+2026-10-14 09:34:37 [OUTPUT] move to x=1300.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:37 [OUTPUT] motion finished: x=1300.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:37 [INPUT ] jog X +100
+2026-10-14 09:34:37 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:37 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:38 [INPUT ] jog Tilt +100
+2026-10-14 09:34:38 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:38 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:38 [INPUT ] jog Tilt +100
+2026-10-14 09:34:38 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:38 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:38 [INPUT ] jog Z -100
+2026-10-14 09:34:38 [OUTPUT] move to x=1400.0 y=-900.0 z=199.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:38 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=199.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:38 [INPUT ] jog Z +100
+2026-10-14 09:34:38 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:39 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-99900.0
+2026-10-14 09:34:42 [INPUT ] jog Tilt -100
+2026-10-14 09:34:42 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:42 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100000.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:43 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100100.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100200.0
+2026-10-14 09:34:43 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100200.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100300.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100400.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100500.0
+2026-10-14 09:34:43 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100400.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100600.0
+2026-10-14 09:34:43 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100500.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100700.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100800.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-100900.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-101000.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-101100.0
+2026-10-14 09:34:43 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-101000.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-101200.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-101300.0
+2026-10-14 09:34:43 [INPUT ] jog Tilt -100
+2026-10-14 09:34:43 [OUTPUT] move to x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-101400.0
+2026-10-14 09:34:43 [OUTPUT] motion finished: x=1400.0 y=-900.0 z=299.9 tip=150000.0 tilt=-101400.0
+2026-10-14 09:34:43 [INPUT ] jog X +100
+2026-10-14 09:34:43 [OUTPUT] move to x=1500.0 y=-900.0 z=299.9 tip=150000.0 tilt=-101400.0
+2026-10-14 09:34:43 [OUTPUT] motion finished: x=1500.0 y=-900.0 z=299.9 tip=150000.0 tilt=-101400.0
+2026-10-14 09:34:44 [INPUT ] jog Y -100
+2026-10-14 09:34:44 [OUTPUT] move to x=1500.0 y=-1000.0 z=299.9 tip=150000.0 tilt=-101400.0
+2026-10-14 09:34:45 [OUTPUT] motion finished: x=1500.0 y=-1000.0 z=299.9 tip=150000.0 tilt=-101400.0
+2026-10-14 09:34:45 [INPUT ] jog Y -100
+2026-10-14 09:34:45 [OUTPUT] move to x=1500.0 y=-1100.0 z=299.9 tip=150000.0 tilt=-101400.0
+2026-10-14 09:34:45 [OUTPUT] motion finished: x=1500.0 y=-1100.0 z=299.9 tip=150000.0 tilt=-101400.0
+2026-10-14 09:34:48 [INPUT ] HOME
+2026-10-14 09:34:48 [OUTPUT] move to x=0.0 y=0.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:48 [OUTPUT] motion finished: x=0.0 y=0.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:53 [INPUT ] jog Y -100
+2026-10-14 09:34:53 [OUTPUT] move to x=0.0 y=-100.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:53 [OUTPUT] motion finished: x=0.0 y=-100.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:53 [INPUT ] jog Y -100
+2026-10-14 09:34:53 [OUTPUT] move to x=0.0 y=-200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:53 [OUTPUT] motion finished: x=0.0 y=-200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:53 [INPUT ] jog X +100
+2026-10-14 09:34:53 [OUTPUT] move to x=100.0 y=-200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:53 [OUTPUT] motion finished: x=100.0 y=-200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:53 [INPUT ] jog X +100
+2026-10-14 09:34:53 [OUTPUT] move to x=200.0 y=-200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:53 [OUTPUT] motion finished: x=200.0 y=-200.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:53 [INPUT ] jog Y -100
+2026-10-14 09:34:53 [OUTPUT] move to x=200.0 y=-300.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [OUTPUT] motion finished: x=200.0 y=-300.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [INPUT ] jog X +100
+2026-10-14 09:34:54 [OUTPUT] move to x=300.0 y=-300.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [INPUT ] jog Y -100
+2026-10-14 09:34:54 [OUTPUT] move to x=300.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [OUTPUT] motion finished: x=300.0 y=-300.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [OUTPUT] motion finished: x=300.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [INPUT ] jog X +100
+2026-10-14 09:34:54 [OUTPUT] move to x=400.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [OUTPUT] motion finished: x=400.0 y=-400.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [INPUT ] jog Y -100
+2026-10-14 09:34:54 [OUTPUT] move to x=400.0 y=-500.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [INPUT ] jog X +100
+2026-10-14 09:34:54 [OUTPUT] move to x=500.0 y=-500.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [OUTPUT] motion finished: x=500.0 y=-500.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [INPUT ] jog Y -100
+2026-10-14 09:34:54 [OUTPUT] move to x=500.0 y=-600.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [OUTPUT] motion finished: x=500.0 y=-600.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [INPUT ] jog X +100
+2026-10-14 09:34:54 [OUTPUT] move to x=600.0 y=-600.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [OUTPUT] motion finished: x=600.0 y=-600.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [INPUT ] jog Y -100
+2026-10-14 09:34:54 [OUTPUT] move to x=600.0 y=-700.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [OUTPUT] motion finished: x=600.0 y=-700.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [INPUT ] jog X +100
+2026-10-14 09:34:54 [OUTPUT] move to x=700.0 y=-700.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [INPUT ] jog Y -100
+2026-10-14 09:34:54 [OUTPUT] move to x=700.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:54 [OUTPUT] motion finished: x=700.0 y=-700.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:55 [OUTPUT] motion finished: x=700.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:57 [INPUT ] SET AS HOME: x=700.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:58 [INPUT ] jog X -100
+2026-10-14 09:34:58 [OUTPUT] move to x=600.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:58 [OUTPUT] motion finished: x=600.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=500.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [OUTPUT] motion finished: x=500.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=400.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [OUTPUT] motion finished: x=400.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=300.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=200.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=100.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [OUTPUT] motion finished: x=200.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=0.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=-100.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=-200.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=-300.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [OUTPUT] motion finished: x=-200.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=-400.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=-500.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=-600.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [OUTPUT] motion finished: x=-400.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=-700.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [OUTPUT] motion finished: x=-600.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=-800.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=-900.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [OUTPUT] motion finished: x=-700.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [INPUT ] jog X -100
+2026-10-14 09:34:59 [OUTPUT] move to x=-1000.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:34:59 [OUTPUT] motion finished: x=-900.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:35:00 [OUTPUT] motion finished: x=-1000.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:35:03 [INPUT ] HOME
+2026-10-14 09:35:03 [OUTPUT] move to x=700.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:35:03 [OUTPUT] motion finished: x=700.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:12 [INPUT ] jog X +100
+2026-10-14 09:42:12 [OUTPUT] move to x=800.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:12 [OUTPUT] motion finished: x=800.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:12 [INPUT ] jog Y -100
+2026-10-14 09:42:12 [OUTPUT] move to x=800.0 y=-900.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:12 [OUTPUT] motion finished: x=800.0 y=-900.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:12 [INPUT ] jog X +100
+2026-10-14 09:42:12 [OUTPUT] move to x=900.0 y=-900.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:12 [OUTPUT] motion finished: x=900.0 y=-900.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [INPUT ] jog X +100
+2026-10-14 09:42:13 [OUTPUT] move to x=1000.0 y=-900.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [OUTPUT] motion finished: x=1000.0 y=-900.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [INPUT ] jog Y +100
+2026-10-14 09:42:13 [OUTPUT] move to x=1000.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [OUTPUT] motion finished: x=1000.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [INPUT ] jog X +100
+2026-10-14 09:42:13 [OUTPUT] move to x=1100.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [OUTPUT] motion finished: x=1100.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [INPUT ] jog Y +100
+2026-10-14 09:42:13 [OUTPUT] move to x=1100.0 y=-700.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [INPUT ] jog X +100
+2026-10-14 09:42:13 [OUTPUT] move to x=1200.0 y=-700.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [INPUT ] jog Y -100
+2026-10-14 09:42:13 [OUTPUT] move to x=1200.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [INPUT ] jog X -100
+2026-10-14 09:42:13 [OUTPUT] move to x=1100.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:13 [OUTPUT] motion finished: x=1100.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:14 [INPUT ] jog X +100
+2026-10-14 09:42:14 [OUTPUT] move to x=1200.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:14 [OUTPUT] motion finished: x=1200.0 y=-800.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:14 [INPUT ] jog Y +100
+2026-10-14 09:42:14 [OUTPUT] move to x=1200.0 y=-700.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:14 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=0.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:14 [INPUT ] jog Z +100
+2026-10-14 09:42:14 [OUTPUT] move to x=1200.0 y=-700.0 z=100.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:14 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=100.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:14 [INPUT ] jog Z +100
+2026-10-14 09:42:14 [OUTPUT] move to x=1200.0 y=-700.0 z=200.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:14 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=200.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=300.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=300.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=400.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=400.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=500.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=600.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=700.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=800.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=900.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=1000.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=1100.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=1200.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=1300.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=1400.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=1500.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=1600.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=1700.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=1800.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=1900.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=2000.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=2100.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=2200.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=2300.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=2400.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=2500.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=2600.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=2700.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=2800.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=2900.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:15 [INPUT ] jog Z +100
+2026-10-14 09:42:15 [OUTPUT] move to x=1200.0 y=-700.0 z=3000.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:16 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=3000.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:16 [INPUT ] jog Z +100
+2026-10-14 09:42:16 [OUTPUT] move to x=1200.0 y=-700.0 z=3100.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:16 [INPUT ] jog Z +100
+2026-10-14 09:42:16 [OUTPUT] move to x=1200.0 y=-700.0 z=3200.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:16 [INPUT ] jog Z +100
+2026-10-14 09:42:16 [OUTPUT] move to x=1200.0 y=-700.0 z=3300.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:16 [INPUT ] jog Z +100
+2026-10-14 09:42:16 [OUTPUT] move to x=1200.0 y=-700.0 z=3400.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:16 [INPUT ] jog Z +100
+2026-10-14 09:42:16 [OUTPUT] move to x=1200.0 y=-700.0 z=3500.0 tip=0.0 tilt=0.0
+2026-10-14 09:42:16 [OUTPUT] motion finished: x=1200.0 y=-700.0 z=3500.0 tip=0.0 tilt=0.0
+2026-10-14 12:08:33 [INPUT ] end session
+2026-10-14 12:08:33 [SYSTEM] [sim-motors] disconnected

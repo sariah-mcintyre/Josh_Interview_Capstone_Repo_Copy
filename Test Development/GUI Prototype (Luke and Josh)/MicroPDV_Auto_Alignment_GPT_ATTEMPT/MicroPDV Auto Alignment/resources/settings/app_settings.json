@@ -1,0 +1,49 @@
+{
+  "project_name": "default",
+  "verbose_terminal": true,
+  "camera_enabled": true,
+  "motor_history_enabled": true,
+  "hold_to_move": true,
+  "poll_interval_ms": 241,
+  "step_size": 1.0,
+  "step_unit": "\u00b5m / \u00b5deg",
+  "theme": {
+    "navy": "#002E5D",
+    "white": "#FFFFFF",
+    "royal": "#0047BA",
+    "dark_gray": "#141414",
+    "medium_gray": "#666666",
+    "info": "#006073",
+    "success": "#006141",
+    "warning": "#8C3A00",
+    "error": "#A3082A"
+  },
+  "drivers": {
+    "mode": "simulation",
+    "camera_index": 0,
+    "motor_dll_path": "",
+    "power_meter_dll_path": ""
+  },
+  "limits": {
+    "x": [
+      -5000.0,
+      5000.0
+    ],
+    "y": [
+      -5000.0,
+      5000.0
+    ],
+    "z": [
+      0.0,
+      10000.0
+    ],
+    "tip": [
+      -500000.0,
+      500000.0
+    ],
+    "tilt": [
+      -500000.0,
+      500000.0
+    ]
+  }
+}
