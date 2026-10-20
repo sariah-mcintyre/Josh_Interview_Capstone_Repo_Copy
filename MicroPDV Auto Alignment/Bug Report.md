@@ -4,6 +4,7 @@ Bugs:
 - Ctrl+shift+tab doesn't navigate the other way on tabs
 - Job windows need to adjust when sigfigs are large
 - Settings.json saves active settings. So defaults are never securely stored
+- Toggles sliders in the settings window need to be clicked in a small area in order to switch on/off. (ie. the "Start in full screen" option)
 
 Functional Suggestions:
 - Pause on the graph?? (freezes motors? and repol on resume?) and sliders on graph?
