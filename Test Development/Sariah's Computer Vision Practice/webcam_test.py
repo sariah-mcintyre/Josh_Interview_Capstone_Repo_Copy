@@ -6,6 +6,7 @@ while True:
     success, frame = camera.read()
     #print(frame.shape)
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray,(5,5),0)
     
     
 
@@ -14,7 +15,8 @@ while True:
         break
 
     #cv2.imshow("My Webcam Gray", gray)
-    edges_frame = cv2.Canny(gray, 50, 150)
+
+    edges_frame = cv2.Canny(blurred, 50, 150)
 
     contours, hierarchy = cv2.findContours(
     edges_frame,
@@ -23,18 +25,21 @@ while True:
 )
     for contour in contours:
         #print(f"original:{len(contour)}")
-        approx = cv2.approxPolyDP(contour,2,True)
+        epsilon = 0.02 * cv2.arcLength(contour, True)
+        approx = cv2.approxPolyDP(contour,epsilon,True)
         area = cv2.contourArea(contour)
-        if area < 10000:
+        if area < 5000:
             continue
         #print(f"approx:{len(approx)}")
         corners = len(approx)
-        
+        #print("Area:", area, "Corners:", corners)
         
         if corners == 3:
             print("Triangle")
         elif corners == 4:
             print("Square")
+        elif corners == 6:
+            print("Hexagon")
         #else:
             #print("No shape found")
     cv2.drawContours(frame, contours, -1, (0, 255, 0), 2)
