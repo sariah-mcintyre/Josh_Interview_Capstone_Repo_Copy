@@ -1,0 +1,17 @@
+Bugs:
+- Save Log and Exit pops up twice, and each log gets saved twice
+- The status bar at the bottom doesn't show the whole project name
+- Ctrl+shift+tab doesn't navigate the other way on tabs
+- Job windows need to adjust when sigfigs are large
+- Settings.json saves active settings. So defaults are never securely stored
+
+Functional Suggestions:
+- Pause on the graph?? (freezes motors? and repol on resume?) and sliders on graph?
+- Press multiple buttons at one time to move multiple axis. (and don't grey everything out, just highlight used buttons)
+
+Visual Suggestions:
+- Top bar could be smaller
+- Font needs adjusting (smaller in most cases, less bold font)
+- It would be nice if the line immediately under the live tab was removed, and 
+- Box lines are slightly off on the start page (probably due to canva error) 
+- Check scroll bar is the correct color (origional prompt.md doesn't specify that color was off. Use the dark navy #012C52)
