@@ -8,7 +8,7 @@
     "default_jog_angular_udeg": 1.0,
     "hold_repeat_delay_ms": 400,
     "hold_repeat_interval_ms": 120,
-    "simulate_hardware": true,
+    "simulate_hardware": false,
     "motor_poll_rate_hz": 20,
     "camera_index": 0,
     "reconnect_interval_s": 3.0,
