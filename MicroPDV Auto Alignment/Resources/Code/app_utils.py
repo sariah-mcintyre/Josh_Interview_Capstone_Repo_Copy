@@ -39,7 +39,7 @@ GREY = "#C7C9C7"
 BLACK = "#000000"
 NAVY = "#012C52"  # background, live-tab outline, outlines of boxes and buttons ONLY
 
-FONT_FAMILIES = ["Segoe UI", "Arial", "Helvetica"]
+FONT_FAMILIES = ["Cambria"]
 
 # Reference layout: the PDF pages are 1440x810 pt, measured here on a 2000 x 1125 grid.
 REF_W, REF_H = 2000, 1125
@@ -777,3 +777,4 @@ class HistoryPanel(QFrame):
 
     def clear_selection(self):
         self.list.clearSelection()
+        
