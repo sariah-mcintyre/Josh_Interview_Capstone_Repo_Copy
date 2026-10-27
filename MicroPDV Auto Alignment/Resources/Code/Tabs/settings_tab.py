@@ -1,4 +1,5 @@
 """Settings tab: scrolling list of settings stored in settings.json (plus named, loadable profiles).
+The built-in "Default" profile (DEFAULT_SETTINGS) is read-only; settings.json and saved profiles are not tracked by Git.
 
 To add a setting: add its default to DEFAULT_SETTINGS in app_utils.py and one row to SECTIONS below.
 """
@@ -7,8 +8,8 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (QComboBox, QDoubleSpinBox, QGridLayout, QInputDialog, QLabel, QLineEdit, QPushButton,
                              QScrollArea, QWidget)
 
-from app_utils import (BLACK, FONT_FAMILIES, NAVY, TEAL, ImageLabel, ScaledCanvas, ToggleSwitch, load_pixmap,
-                       show_message)
+from app_utils import (BLACK, FONT_FAMILIES, NAVY, TEAL, ImageLabel, ScaledCanvas, ToggleSwitch, is_default_profile,
+                       load_pixmap, show_message)
 
 # (key, label, type, options). Types: toggle | number | choice | text.
 SECTIONS = [
@@ -196,25 +197,29 @@ class SettingsTab(ScaledCanvas):
 
     def _load_profile(self):
         name = self.profile_combo.currentText()
-        if not name:
-            show_message(self, "Load Profile", "There are no saved profiles yet. Use 'Save As...' to create one.")
-        elif not self.settings.load_profile(name):
+        if not name or not self.settings.load_profile(name):
             show_message(self, "Load Profile", f"Could not read the profile '{name}'.")
 
     def _save_profile(self):
         name = self.profile_combo.currentText()
-        if not name:
+        if not name or is_default_profile(name):
             self._save_profile_as()
             return
-        self.settings.save_profile(name)
-        self.profile_status.setText(f"Saved the current settings to profile: {name}")
+        saved = self.settings.save_profile(name)
+        if saved:
+            self.profile_status.setText(f"Saved the current settings to profile: {saved}")
 
     def _save_profile_as(self):
         name, ok = QInputDialog.getText(self, "Save Settings Profile", "Profile name:")
-        if ok and name.strip():
-            saved = self.settings.save_profile(name)
-            self.refresh_profiles(select=saved)
-            self.profile_status.setText(f"Saved the current settings to profile: {saved}")
+        if not ok or not name.strip():
+            return
+        saved = self.settings.save_profile(name)
+        if saved is None:
+            show_message(self, "Save Profile",
+                         f"'{name.strip()}' is reserved. The Default profile is read-only; choose another name.")
+            return
+        self.refresh_profiles(select=saved)
+        self.profile_status.setText(f"Saved the current settings to profile: {saved}")
 
     # -- scaling ---------------------------------------------------------------------------
     def on_rescale(self):

@@ -10,6 +10,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
+from types import MappingProxyType
 
 from PyQt6.QtCore import QObject, QPointF, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette, QPen, QPixmap, QPolygonF, QTransform
@@ -95,8 +96,13 @@ def fmt_axis(axis, value):
 
 # ----------------------------------------------------------------------------------------------
 # Settings (settings.json + any number of named profiles next to it)
+#
+# settings.json always holds the ACTIVE settings and is overwritten on every change, so the defaults
+# live here in code (read-only) and are exposed as the built-in, unsaveable "Default" profile.
+# All *.json files in the Settings folder are per-machine and ignored by Git.
 # ----------------------------------------------------------------------------------------------
-DEFAULT_SETTINGS = {
+DEFAULT_PROFILE = "Default"
+DEFAULT_SETTINGS = MappingProxyType({
     "start_fullscreen": True,
     "log_folder": "Logs",
     "log_sample_rate_sps": 4,
@@ -115,7 +121,11 @@ DEFAULT_SETTINGS = {
     "graph_refresh_hz": 15,
     "graph_show_grid": True,
     "placeholder_duration_s": 3.0,
-}
+})
+
+
+def is_default_profile(name):
+    return str(name).strip().casefold() == DEFAULT_PROFILE.casefold()
 
 
 class SettingsManager(QObject):
@@ -159,19 +169,29 @@ class SettingsManager(QObject):
             log.error("Could not write settings %s: %s", target, exc)
 
     def list_profiles(self):
-        return sorted(p.stem for p in SETTINGS_DIR.glob("*.json") if p.name != ACTIVE_SETTINGS_FILE.name)
+        saved = sorted(p.stem for p in SETTINGS_DIR.glob("*.json")
+                       if p.name != ACTIVE_SETTINGS_FILE.name and not is_default_profile(p.stem))
+        return [DEFAULT_PROFILE] + saved
 
     def save_profile(self, name):
+        """Save the current settings as a named profile. Returns the saved name, or None if not allowed."""
         name = re.sub(r'[\\/:*?"<>|]+', "-", name).strip()
-        if not name:
+        if not name or is_default_profile(name) or name.casefold() == ACTIVE_SETTINGS_FILE.stem.casefold():
             return None
         self.save(SETTINGS_DIR / f"{name}.json")
         self.profile_name = name
         return name
 
     def load_profile(self, name):
-        if not self._read(SETTINGS_DIR / f"{name}.json"):
-            return False
+        previous = self.values
+        if is_default_profile(name):
+            name = DEFAULT_PROFILE
+            self.values = dict(DEFAULT_SETTINGS)
+        else:
+            self.values = dict(DEFAULT_SETTINGS)  # keys missing from the profile fall back to the defaults
+            if not self._read(SETTINGS_DIR / f"{name}.json"):
+                self.values = previous
+                return False
         self.profile_name = name
         self.save()  # the loaded profile becomes the active settings.json
         self.profileLoaded.emit()

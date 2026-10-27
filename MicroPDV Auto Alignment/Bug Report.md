@@ -3,7 +3,7 @@ Bugs:
 - The status bar at the bottom doesn't show the whole project name
 - Ctrl+shift+tab doesn't navigate the other way on tabs [FIXED]
 - Job windows need to adjust when sigfigs are large
-- SettingsProfiles.json saves active settings. So defaults are never securely stored. SettingsProfiles.json files should also be ignored by Git
+- SettingsProfiles.json saves active settings. So defaults are never securely stored. SettingsProfiles.json files should also be ignored by Git [FIXED]
 - Toggles sliders in the settings window need to be clicked in a small area in order to switch on/off. (ie. the "Start in full screen" option)
 
 Functional Suggestions:
