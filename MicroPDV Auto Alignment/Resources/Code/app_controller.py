@@ -554,8 +554,6 @@ class MainWindow(QWidget):
 
         add("Esc", self.controller.request_exit)
         add("Ctrl+Tab", lambda: self.cycle_tab(+1))
-        add("Ctrl+Shift+Tab", lambda: self.cycle_tab(-1))
-        add("Ctrl+Backtab", lambda: self.cycle_tab(-1))
         for sequence, name in (("Ctrl+9", "set_home"), ("Ctrl+0", "home"), ("Ctrl+1", "center"), ("Ctrl+2", "optimize"),
                                ("Ctrl+Return", "save"), ("Ctrl+Enter", "save")):
             add(sequence, lambda n=name: self._press_control_button(n))
@@ -571,6 +569,15 @@ class MainWindow(QWidget):
 
     def eventFilter(self, obj, event):
         kind = event.type()
+        # Qt reports Ctrl+Shift+Tab as Key_Backtab, which can't be bound reliably via QShortcut
+        if (kind in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress) and self.isActiveWindow()
+                and event.key() in (Qt.Key.Key_Backtab, Qt.Key.Key_Tab)
+                and event.modifiers() & Qt.KeyboardModifier.ControlModifier
+                and (event.key() == Qt.Key.Key_Backtab or event.modifiers() & Qt.KeyboardModifier.ShiftModifier)):
+            if kind == QEvent.Type.KeyPress and QApplication.activeModalWidget() is None:
+                self.cycle_tab(-1)
+            event.accept()
+            return True
         if kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and self.isActiveWindow():
             if QApplication.activeModalWidget() is None and self.current == "control":
                 pressed = kind == QEvent.Type.KeyPress
