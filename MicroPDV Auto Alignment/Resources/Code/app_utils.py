@@ -41,6 +41,7 @@ NAVY = "#012C52"  # background, live-tab outline, outlines of boxes and buttons 
 
 FONT_FAMILIES = ["Cambria"]
 
+
 # Reference layout: the PDF pages are 1440x810 pt, measured here on a 2000 x 1125 grid.
 REF_W, REF_H = 2000, 1125
 TOP_H, STATUS_H = 47, 43

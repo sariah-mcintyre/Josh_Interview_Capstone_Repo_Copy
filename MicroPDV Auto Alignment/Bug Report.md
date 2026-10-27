@@ -18,4 +18,4 @@ Visual Suggestions:
 - It would be nice if the line immediately under the live tab was removed, and 
 - Box lines are slightly off on the start page (probably due to canva error) 
 - Check scroll bar is the correct color (origional prompt.md doesn't specify that color was off. Use the dark navy #012C52)
-- Attempt to use traditional minimize/maximize/X tab  
+- Attempt to use traditional minimize/maximize/X tab
