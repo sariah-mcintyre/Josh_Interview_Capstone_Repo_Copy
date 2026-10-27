@@ -1,5 +1,5 @@
 Bugs:
-- Save Log and Exit pops up twice, and each log gets saved twice
+- Save Log and Exit pops up twice, and each log gets saved twice [FIXED]
 - The status bar at the bottom doesn't show the whole project name
 - Ctrl+shift+tab doesn't navigate the other way on tabs [FIXED]
 - Job windows need to adjust when sigfigs are large
@@ -13,7 +13,10 @@ Functional Suggestions:
 
 Visual Suggestions:
 - Top bar could be smaller
+- Font needs adjusting (more professional, smaller in most cases, less bold font)
+=======
 - Font needs adjusting (smaller in most cases, less bold font) [FIXED]
 - It would be nice if the line immediately under the live tab was removed, and 
 - Box lines are slightly off on the start page (probably due to canva error) 
 - Check scroll bar is the correct color (origional prompt.md doesn't specify that color was off. Use the dark navy #012C52)
+- Attempt to use traditional minimize/maximize/X tab

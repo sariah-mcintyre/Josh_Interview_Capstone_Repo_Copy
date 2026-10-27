@@ -81,6 +81,7 @@ class AppController(QObject):
         self.notes_text = ""  # shared by the Project Start and Control notes boxes
         self.project_name = ""
         self.session_active = False
+        self.exiting = False  # True once quit_app() has started, so shutdown can only ever run once
 
         # Hardware (PLACEHOLDER simulated drivers - swap in drivers.py)
         self.motors = [SimMotorDriver(n) for n in range(1, NUM_MOTORS + 1)]
@@ -328,6 +329,8 @@ class AppController(QObject):
 
     def request_exit(self):
         """Exit button / ESC. Before Begin it simply closes; afterwards it asks about saving."""
+        if self.exiting:
+            return
         if not self.session_active:
             self.quit_app(save=False)
             return
@@ -340,6 +343,9 @@ class AppController(QObject):
             self.quit_app(save=False)
 
     def quit_app(self, save):
+        if self.exiting:
+            return
+        self.exiting = True # must be set BEFORE quit(): quit() triggers closeEvent, which checks this flag
         self.shutdown(save)
         QApplication.quit()
 
@@ -619,6 +625,9 @@ class MainWindow(QWidget):
         self.statusbar.setFixedHeight(round(inner_h * STATUS_H / 1125))
 
     def closeEvent(self, event):
+        if self.controller.exiting:
+            event.accept() # the exit / save logic already rn; let the window actually close
+            return
         event.ignore()  # every close request goes through the exit / save logic
         self.controller.request_exit()
 
