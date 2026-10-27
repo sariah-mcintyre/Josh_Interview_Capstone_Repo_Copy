@@ -1,5 +1,5 @@
 Bugs:
-- Save Log and Exit pops up twice, and each log gets saved twice
+- Save Log and Exit pops up twice, and each log gets saved twice [FIXED]
 - The status bar at the bottom doesn't show the whole project name
 - Ctrl+shift+tab doesn't navigate the other way on tabs [FIXED]
 - Job windows need to adjust when sigfigs are large
