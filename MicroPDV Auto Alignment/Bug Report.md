@@ -3,13 +3,14 @@ Bugs:
 - The status bar at the bottom doesn't show the whole project name
 - Ctrl+shift+tab doesn't navigate the other way on tabs [FIXED]
 - Job windows need to adjust when sigfigs are large
-- Settings.json saves active settings. So defaults are never securely stored
+- SettingsProfiles.json saves active settings. So defaults are never securely stored. SettingsProfiles.json files should also be ignored by Git
 - Toggles sliders in the settings window need to be clicked in a small area in order to switch on/off. (ie. the "Start in full screen" option)
 
 Functional Suggestions:
 - Pause on the graph?? (freezes motors? and repol on resume?) and sliders on graph?
 - Press multiple buttons at one time to move multiple axis. (and don't grey everything out, just highlight used buttons)
 - Add an operator to the start screen, meta data, and history display
+- Log file names should be with date_ProjectName.log
 
 Visual Suggestions:
 - Top bar could be smaller
