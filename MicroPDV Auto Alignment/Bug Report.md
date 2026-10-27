@@ -9,6 +9,7 @@ Bugs:
 Functional Suggestions:
 - Pause on the graph?? (freezes motors? and repol on resume?) and sliders on graph?
 - Press multiple buttons at one time to move multiple axis. (and don't grey everything out, just highlight used buttons)
+- Add an operator to the start screen, meta data, and history display
 
 Visual Suggestions:
 - Top bar could be smaller
