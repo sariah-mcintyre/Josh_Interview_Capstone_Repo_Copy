@@ -11,7 +11,7 @@ from collections import deque
 import numpy as np
 import pyqtgraph as pg
 from PyQt6.QtCore import QTimer, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QImage, QPixmap
+from PyQt6.QtGui import QFont, QFontMetrics, QImage, QPixmap
 from PyQt6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout
 
 from app_utils import (BLACK, BROWN, FONT_FAMILIES, GREEN, NAVY, NUM_MOTORS, TEAL, WHITE, ImageLabel,
@@ -255,6 +255,9 @@ class ControlTab(ScaledCanvas):
         self.angular_box = JogBox()
         self.place(self.linear_box, 1322, 575, 83, 47, font_px=20)
         self.place(self.angular_box, 1462, 575, 102, 47, font_px=20)
+        for box in (self.linear_box, self.angular_box):
+            box.base_px = 20
+            box.textChanged.connect(lambda _text, b=box: self._fit_font(b))
         self.linear_box.scrolled.connect(lambda d: self._step_interval(True, d))
         self.angular_box.scrolled.connect(lambda d: self._step_interval(False, d))
         self.linear_box.editingFinished.connect(lambda: self._commit_interval(True))
@@ -289,7 +292,20 @@ class ControlTab(ScaledCanvas):
         self.place(edit, x, 523, width, 42, font_px=font_px, bold=True, italic=True)
         edit.editingFinished.connect(lambda a=axis, e=edit: self._commit_axis(a, e))
         edit.scrolled.connect(lambda d, a=axis: self._jog(a, d, "scroll"))
+        edit.base_px = font_px
+        edit.textChanged.connect(lambda _text, e=edit: self._fit_font(e))
         return edit
+    
+    def _fit_font(self, edit):
+        """Shrink the box's font until the whole number fits inside it (never below 8 px)."""
+        font = edit.font()
+        size = max(8, round(edit.base_px * self.scale))
+        font.setPixelSize(size)
+        room = edit.width() - 14  # border + left/right text margins
+        while size > 8 and QFontMetrics(font).horizontalAdvance(edit.text()) > room:
+            size -= 1
+            font.setPixelSize(size)
+        edit.setFont(font)
 
     def _build_keys(self):
         arrows = arrow_pixmaps()
@@ -505,7 +521,8 @@ class ControlTab(ScaledCanvas):
             self.graph.redraw()
 
     def on_rescale(self):
-        pass
+        for edit in (*self.axis_edits, self.linear_box, self.angular_box):
+            self._fit_font(edit)
 
     # ==========================================================================================
     # Ready / Moving / Error look (PDF pages 2, 3 and 4)

@@ -623,6 +623,10 @@ class ToggleSwitch(QCheckBox):
     def apply_scale(self, s):
         self.setFixedSize(round(60 * s), round(30 * s))
 
+    def hitButton(self, pos):
+        """Make the WHOLE pill clickable, (Qt's default is only the tiny checkbox-indicator area on the left)."""
+        return self.rect().contains(pos)
+
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)

@@ -438,15 +438,12 @@ class StatusBar(ScaledCanvas):
     """Project / date / time on the left, error text in the middle, Ready / Moving / Error on the right."""
 
     def __init__(self, controller):
-        super().__init__(ref_h=STATUS_H, y_offset=REF_STATUS_TOP, background=NAVY)
-        left = QFrame()
-        left.setStyleSheet(f"background: {TEAL};")
-        self.place(left, 0, REF_STATUS_TOP, 638, STATUS_H)
-        self.project = self.place(ElidedLabel("Project:", WHITE), 47, REF_STATUS_TOP, 190, STATUS_H, font_px=25, italic=True)
-        self.date = self.place(ElidedLabel("", WHITE), 241, REF_STATUS_TOP, 195, STATUS_H, font_px=25, italic=True)
-        self.time = self.place(ElidedLabel("", WHITE), 442, REF_STATUS_TOP, 190, STATUS_H, font_px=25, italic=True)
+        super().__init__(ref_h=STATUS_H, y_offset=REF_STATUS_TOP, background=TEAL)
+        self.date = self.place(ElidedLabel("", WHITE), 47, REF_STATUS_TOP, 195, STATUS_H, font_px=25, italic=True)
+        self.time = self.place(ElidedLabel("", WHITE), 247, REF_STATUS_TOP, 190, STATUS_H, font_px=25, italic=True)
+        self.project = self.place(ElidedLabel("Project:", WHITE), 462, REF_STATUS_TOP, 620, STATUS_H, font_px=25, italic=True)
         self.message = self.place(ElidedLabel("", WHITE, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
-                                  650, REF_STATUS_TOP, 934, STATUS_H, font_px=25, italic=True)
+                                  1090, REF_STATUS_TOP, 494, STATUS_H, font_px=25, italic=True)
         self.status_frame = QFrame()
         self.place(self.status_frame, 1590, REF_STATUS_TOP, 410, STATUS_H)
         self.status = self.place(QLabel("Ready"), 1590, REF_STATUS_TOP, 410, STATUS_H, font_px=25, italic=True)
