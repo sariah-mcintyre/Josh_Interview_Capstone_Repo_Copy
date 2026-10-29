@@ -361,7 +361,7 @@ class ControlTab(ScaledCanvas):
 
     def _can_jog(self, token):
         """Jogging is allowed in the Ready state; an already-held key may keep repeating while Moving."""
-        return token in self._holds or (self.app_state == "ready" and not self.controller.algorithm_running)
+        return self.app_state != "error" and not self.controller.algorithm_running
 
     def _mouse_press(self, letter):
         _, _, _, axis, sign = KEY_LAYOUT[letter]
@@ -529,20 +529,21 @@ class ControlTab(ScaledCanvas):
     # ==========================================================================================
     def apply_state(self, state, message=""):
         self.app_state = state
-        ready, moving, error = state == "ready", state == "moving", state == "error"
+        error = state == "error"
+        busy = self.controller.algorithm_running  # Center / Optimize Power is running
+        locked = error or busy  # only these grey the controls out; plain jogging ("Moving") does not
         if error:
             self.stop_all_holds()
-        for letter, button in self.key_buttons.items():
-            held = any(l == letter and t.startswith("mouse") for t, (_, _, l) in self._holds.items())
-            button.setEnabled(ready or (moving and held))
+        for button in self.key_buttons.values():
+            button.setEnabled(not locked)
         for name in ("set_home", "home", "center", "optimize"):
-            self.buttons[name].setEnabled(ready)
+            self.buttons[name].setEnabled(not locked)
         self.buttons["save"].setEnabled(not error)
         for box in (self.linear_box, self.angular_box):
             box.setEnabled(not error)
         for edit in self.axis_edits:
-            edit.setEnabled(ready)
-        set_prop(self.position_frame, "greyed", not ready)
+            edit.setEnabled(not locked)
+        set_prop(self.position_frame, "greyed", locked)
 
     def on_show(self):
         pass
