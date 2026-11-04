@@ -1,13 +1,14 @@
 Bugs:
 - Save Log and Exit pops up twice, and each log gets saved twice [FIXED]
-- The status bar at the bottom doesn't show the whole project name [Faixed]
+- The status bar at the bottom doesn't show the whole project name [FIXED]
 - Ctrl+shift+tab doesn't navigate the other way on tabs [FIXED]
 
-- Job windows need to adjust when sigfigs are large [FIXED] [To my understanding this is fixed... I just made it so that the position coordinates go to a smaller font when large numbers are present]
-- Settings.json saves active settings. So defaults are never securely stored
+- Job windows need to adjust when sigfigs are large [FIXED] [To my understanding this is fixed... I just made it so that the position coordinates go to a smaller font when large numbers are present]✅
+- Settings.json saves active settings. So defaults are never securely stored [FIXED]
 - Toggles sliders in the settings window need to be clicked in a small area in order to switch on/off. (ie. the "Start in full screen" option) [FIXED]
 
 Functional Suggestions:
+- ⚠️LANL requested: we need to add a third graph for history of PDV power measurements. This will require some more delicate styling. Do we want to make the LOGOs smaller or just compress some other features closer together. We'll want to use our space well. 
 - Pause on the graph?? (freezes motors? and repol on resume?) and sliders on graph?
 - Press multiple buttons at one time to move multiple axis. (and don't grey everything out, just highlight used buttons) [FIXED]
 - Add an operator to the start screen, meta data, and history display
