@@ -38,6 +38,8 @@ SECTIONS = [
     ("Graph", [
         ("graph_window_s", "Time window shown (s)", "number", {"min": 5, "max": 600, "decimals": 0}),
         ("graph_refresh_hz", "Graph refresh rate (Hz)", "number", {"min": 1, "max": 60, "decimals": 0}),
+        ("graph_show_position", "Show position / orientation graphs (off = power graph only)", "toggle", {}),
+        ("graph_show_legend", "Show graph keys (which line is which axis)", "toggle", {}),
         ("graph_show_grid", "Show grid lines", "toggle", {}),
     ]),
     ("Algorithms", [

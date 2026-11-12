@@ -1,4 +1,5 @@
-"""Project Start tab: logos, title, history of past tests, project name, notes and the Begin button."""
+"""Project Start tab: logos, title, history of past tests, project and operator names, notes and the
+Begin button."""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QFontMetrics
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton
@@ -6,21 +7,21 @@ from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton
 from app_utils import BLACK, FONT_FAMILIES, HistoryPanel, ImageLabel, NotesEdit, ScaledCanvas, load_pixmap, make_label
 
 
-class ProjectBox(QFrame):
-    """White box showing 'Project:  <name>'; click the name to edit it."""
+class NameBox(QFrame):
+    """White box showing '<caption>  <name>' (e.g. 'Project:'); click the name to edit it."""
 
-    def __init__(self, controller, parent=None):
+    def __init__(self, caption, text, on_change, parent=None):
         super().__init__(parent)
         self.setObjectName("box")
         layout = QHBoxLayout(self)
         layout.setContentsMargins(8, 0, 8, 0)
-        self.caption = make_label("Project:")
-        self.edit = QLineEdit(controller.project_name)
+        self.caption = make_label(caption)
+        self.edit = QLineEdit(text)
         self.edit.setStyleSheet("background: transparent; border: none; color: #000000; placeholder-text-color: #000000;")
         self.edit.setPlaceholderText("...type name here...")
         self.edit.setMaxLength(60)
         self.edit.textChanged.connect(self._fit)
-        self.edit.textChanged.connect(controller.set_project_name)
+        self.edit.textChanged.connect(on_change)
         layout.addStretch(1)
         layout.addWidget(self.caption)
         layout.addWidget(self.edit)
@@ -57,8 +58,10 @@ class ProjectStartTab(ScaledCanvas):
         self.history = HistoryPanel(controller.settings, selectable=False, top_pad=2)
         self.place(self.history, 32, 565, 638, 447)
 
-        self.project_box = ProjectBox(controller)
+        self.project_box = NameBox("Project:", controller.project_name, controller.set_project_name)
         self.place(self.project_box, 715, 565, 570, 47)
+        self.operator_box = NameBox("Operator:", controller.operator_name, controller.set_operator_name)
+        self.place(self.operator_box, 715, 624, 570, 47)
 
         self.begin_button = QPushButton("Begin")
         self.begin_button.setObjectName("action")

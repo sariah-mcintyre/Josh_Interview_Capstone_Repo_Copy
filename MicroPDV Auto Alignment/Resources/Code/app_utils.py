@@ -119,6 +119,8 @@ DEFAULT_SETTINGS = MappingProxyType({
     "sim_disconnected": "",
     "graph_window_s": 20,
     "graph_refresh_hz": 15,
+    "graph_show_position": True,  # False: only the power graph is shown (it then fills the graph panel)
+    "graph_show_legend": True,    # the keys that say which line is which axis
     "graph_show_grid": True,
     "placeholder_duration_s": 3.0,
 })
@@ -256,6 +258,11 @@ def parse_number(text):
     return float(match.group()) if match else None
 
 
+def safe_filename(text, fallback):
+    """`text` with the characters Windows / macOS do not allow in file names replaced by '-'."""
+    return re.sub(r'[\\/:*?"<>|]+', "-", text).strip() or fallback
+
+
 # ----------------------------------------------------------------------------------------------
 # Test log (runs on its own LOGGING thread)
 # ----------------------------------------------------------------------------------------------
@@ -340,21 +347,24 @@ class LogManager(QObject):
             return list(self._lines)
 
     # -- saving ----------------------------------------------------------------------------
-    def save(self, project, notes):
-        """Write the log into <log folder>/<Month Year>/<Project>_<MM-DD-YY_HHMM>.log and return its path."""
+    def save(self, project, operator, notes):
+        """Write the log into <log folder>/<Month Year>/<Project>_<Operator>_<MM-DD-YY_HHMM>.log and
+        return its path."""
         self.stop()
         start = self.start_time or datetime.now()
         folder = log_root(self.settings) / month_folder_name(datetime.now())
         folder.mkdir(parents=True, exist_ok=True)
-        safe = re.sub(r'[\\/:*?"<>|]+', "-", project).strip() or "Untitled Project"
-        path = folder / f"{safe}_{start.strftime('%m-%d-%y_%H%M')}.log"
+        stem = (f"{safe_filename(project, 'Untitled Project')}_{safe_filename(operator, 'Unknown Operator')}_"
+                f"{start.strftime('%m-%d-%y_%H%M')}")
+        path = folder / f"{stem}.log"
         counter = 2
         while path.exists():
-            path = folder / f"{safe}_{start.strftime('%m-%d-%y_%H%M')}_{counter}.log"
+            path = folder / f"{stem}_{counter}.log"
             counter += 1
         x, y, z, tip, tilt = self.state.display_values()
         header = [
             f"Project: {project}",
+            f"Operator: {operator}",
             f"Date: {fmt_date(start)}",
             f"Time: {fmt_time12(start)}",
             f"Start: {start.strftime('%Y-%m-%d %H:%M:%S')}",
@@ -404,11 +414,13 @@ def read_history(root, month):
             header, _ = read_log_file(path)
         except OSError:
             continue
+        operator = header.get("Operator")  # logs saved before the Operator box existed have none
+        fields = [header.get("Project", path.stem)] + ([operator] if operator else []) + [
+            header.get("Date", "?"), header.get("Time", "?"), f"Final POS: {header.get('Final POS', '?')}"]
         entries.append({
             "path": str(path),
             "start": header.get("Start", ""),
-            "text": f"{header.get('Project', path.stem)} | {header.get('Date', '?')} | "
-                    f"{header.get('Time', '?')} | Final POS: {header.get('Final POS', '?')}",
+            "text": " | ".join(fields),
         })
     entries.sort(key=lambda e: e["start"], reverse=True)
     return entries
