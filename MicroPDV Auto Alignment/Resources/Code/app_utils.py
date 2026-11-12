@@ -120,7 +120,6 @@ DEFAULT_SETTINGS = MappingProxyType({
     "graph_window_s": 20,
     "graph_refresh_hz": 15,
     "graph_show_grid": True,
-    "graph_show_legend": True,
     "placeholder_duration_s": 3.0,
 })
 
