@@ -70,6 +70,7 @@ class AppController(QObject):
     notesChanged = pyqtSignal(str)
     requestTab = pyqtSignal(str)
     algorithmFinished = pyqtSignal(str)
+    frozenChanged = pyqtSignal(bool)
 
     def __init__(self, settings):
         super().__init__()
@@ -94,6 +95,7 @@ class AppController(QObject):
         self._algorithm_thread = None
         self.algorithm_running = False
         self.jog_hold_count = 0
+        self.frozen = False  # Freeze: no motor commands are sent and the graphs stop redrawing
         self.busy_message = ""
         self.app_state, self.message = "ready", ""
 
@@ -215,6 +217,8 @@ class AppController(QObject):
             new_state, message = "moving", self.busy_message if self.algorithm_running else ""
         else:
             new_state, message = "ready", ""
+        if self.frozen and new_state != "error":
+            message = "Frozen (Ctrl P to resume)"
         if (new_state, message) != (self.app_state, self.message):
             if new_state == "error" and self.app_state != "error":
                 self.log.log_event(f"ERROR: {message}")
@@ -225,6 +229,22 @@ class AppController(QObject):
         if key == "sim_disconnected":
             self.apply_sim_failures()
 
+    # -- freeze ------------------------------------------------------------------------------
+    def set_frozen(self, frozen):
+        """Freeze blocks every new motor command (jogs, typed values, Home, Center, Optimize) and pauses
+        the graphs. Not allowed while Center / Optimize Power is running (it would stall half-way)."""
+        frozen = bool(frozen)
+        if frozen == self.frozen or (frozen and self.algorithm_running):
+            return False
+        self.frozen = frozen
+        self.log.log_event("FREEZE (motors and graphs paused)" if frozen else "RESUME (motors and graphs live)")
+        self.frozenChanged.emit(frozen)
+        self._update_state()
+        return True
+
+    def toggle_frozen(self):
+        return self.set_frozen(not self.frozen)
+
     # -- motor commands (safe to call from the GUI thread or the optimization thread) ---------
     def limit(self, axis):
         if is_linear(axis):
@@ -234,6 +254,8 @@ class AppController(QObject):
     def jog_axis(self, axis, delta, source="program"):
         """Move one axis by `delta` (um / uDeg) relative to where it was last commanded. The command is
         NEVER sent to the motor if the ACTUAL position would pass the limit; a warning is raised instead."""
+        if self.frozen:
+            return False
         unit = AXIS_UNITS[axis]
         limit = self.limit(axis)
         with self.state.lock:
@@ -281,6 +303,8 @@ class AppController(QObject):
 
     def go_home(self):
         """Move all motors back to the most recent Home (or the zero position if Set Home was never used)."""
+        if self.frozen:
+            return
         self.log.log_event("HOME selected")
         with self.state.lock:
             deltas = [h - t for h, t in zip(self.state.home, self.state.target)]
@@ -296,7 +320,7 @@ class AppController(QObject):
         return self._run_algorithm("OPTIMIZE POWER", power_optimization.optimize_power, "Optimizing power...")
 
     def _run_algorithm(self, name, function, message):
-        if self.algorithm_running or self.app_state != "ready":
+        if self.algorithm_running or self.frozen or self.app_state != "ready":
             return False
         self.log.log_event(f"{name} selected")
         self.algorithm_running = True
@@ -557,7 +581,7 @@ class MainWindow(QWidget):
 
         add("Esc", self.controller.request_exit)
         add("Ctrl+Tab", lambda: self.cycle_tab(+1))
-        for sequence, name in (("Ctrl+9", "set_home"), ("Ctrl+0", "home"), ("Ctrl+1", "center"), ("Ctrl+2", "optimize"),
+        for sequence, name in (("Ctrl+9", "set_home"), ("Ctrl+0", "home"), ("Ctrl+1", "center"), ("Ctrl+2", "optimize"), ("Ctrl+P", "freeze"),
                                ("Ctrl+Return", "save"), ("Ctrl+Enter", "save")):
             add(sequence, lambda n=name: self._press_control_button(n))
 

@@ -1,9 +1,9 @@
 """Control tab: camera feed, jog keys, live graph, position / orientation read-outs, jog intervals,
-notes and the Set Home / Home / Center / Optimize Power / Save and Run Test buttons.
+notes and the Set Home / Home / Center / Optimize Power / Freeze / Save and Run Test buttons.
 
 Keyboard: Q W E / A S D jog X Y Z, Z / C jog tip, R / F jog tilt, - + change the linear jog interval,
 [ ] change the tip/tilt jog interval, Ctrl+9 Set Home, Ctrl+0 Home, Ctrl+1 Center, Ctrl+2 Optimize Power,
-Ctrl+Enter Save and Run Test. Press = one interval, hold = continuous, mouse wheel over a key = jog.
+Ctrl+P Freeze / Resume, Ctrl+Enter Save and Run Test. Press = one interval, hold = continuous, mouse wheel over a key = jog.
 """
 import time
 from collections import deque
@@ -14,7 +14,7 @@ from PyQt6.QtCore import QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QFontMetrics, QImage, QPixmap
 from PyQt6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout
 
-from app_utils import (BLACK, BROWN, FONT_FAMILIES, GREEN, NAVY, NUM_MOTORS, TEAL, WHITE, ImageLabel,
+from app_utils import (BLACK, BROWN, FONT_FAMILIES, GREEN, NAVY, NUM_MOTORS, RED, TEAL, WHITE, ImageLabel,
                        NotesEdit, ScaledCanvas, ValueEdit, arrow_pixmaps, fmt_axis, is_linear, load_pixmap,
                        make_label, parse_number, set_prop, step_interval)
 
@@ -85,10 +85,13 @@ class CameraView(QLabel):
 
 
 class GraphPanel(QFrame):
-    """Real-time position (um) and orientation (uDeg) graphs, drawn with PyQtGraph."""
+    """Real-time position (um), orientation (uDeg) and uPDV power (mW) graphs, drawn with PyQtGraph.
+
+    Each sample is [x, y, z, tip, tilt, power]."""
 
     POS_CURVES = (("x", TEAL), ("y", BROWN), ("z", GREEN))
     ANG_CURVES = (("tip", TEAL), ("tilt", BROWN))
+    POWER_CURVES = (("power", RED),)
 
     def __init__(self, settings):
         super().__init__()
@@ -99,14 +102,19 @@ class GraphPanel(QFrame):
         layout.setContentsMargins(4, 4, 4, 2)
         layout.setSpacing(0)
         self.pos_plot = self._make_plot("micron", False, len(self.POS_CURVES))
-        self.ang_plot = self._make_plot("uDeg", True, len(self.ANG_CURVES))
-        layout.addWidget(self.pos_plot, 1)
-        layout.addWidget(self.ang_plot, 1)
-        self.pos_curves = [self.pos_plot.plot(pen=pg.mkPen(c, width=2), name=n) for n, c in self.POS_CURVES]
-        self.ang_curves = [self.ang_plot.plot(pen=pg.mkPen(c, width=2), name=n) for n, c in self.ANG_CURVES]
+        self.ang_plot = self._make_plot("uDeg", False, len(self.ANG_CURVES))
+        self.power_plot = self._make_plot("mW", True, 0)  # one curve: the axis label is enough, no legend
+        # (plot, y-axis label, first data column, curve specs)
+        self.plots = [(self.pos_plot, "micron", 0, self.POS_CURVES), (self.ang_plot, "uDeg", 3, self.ANG_CURVES),
+                      (self.power_plot, "mW", 5, self.POWER_CURVES)]
+        self.curves = []
+        for plot, _, first, specs in self.plots:
+            layout.addWidget(plot, 1)
+            self.curves.append([plot.plot(pen=pg.mkPen(c, width=2), name=n) for n, c in specs])
         self.times = deque()
         self.values = deque()
         self.apply_grid()
+        self.apply_legend()
 
     def _make_plot(self, ylabel, show_time, curve_count):
         plot = pg.PlotWidget(background=WHITE)
@@ -115,41 +123,56 @@ class GraphPanel(QFrame):
         item.setMenuEnabled(False)
         item.hideButtons()
         item.setLabel("left", ylabel)
+        item.showAxis("right")  # same tick values on the right, next to the newest data
+        item.getAxis("right").setStyle(showValues=True)
         if show_time:
             item.setLabel("bottom", "Time (s)")
-        for name in ("left", "bottom"):
+        for name in ("left", "right", "bottom"):
             axis = item.getAxis(name)
             axis.setPen(pg.mkPen(NAVY, width=1))
             axis.setTextPen(pg.mkPen(BLACK))
-        item.addLegend(offset=(-8, 4), labelTextColor=BLACK, brush=pg.mkBrush(WHITE), pen=pg.mkPen(NAVY, width=1),
-                       colCount=curve_count)  # entries side by side keep the legend short
+            axis.enableAutoSIPrefix(False)  # keep real values (0.0032 mW), not a "(x0.001)" axis label
+        if curve_count:
+            item.addLegend(offset=(-8, 4), labelTextColor=BLACK, brush=pg.mkBrush(WHITE),
+                           pen=pg.mkPen(NAVY, width=1), colCount=curve_count)  # side by side keeps it short
         return plot
 
     def apply_grid(self):
         show = bool(self.settings.get("graph_show_grid"))
-        for plot in (self.pos_plot, self.ang_plot):
+        for plot, *_ in self.plots:
             plot.getPlotItem().showGrid(x=show, y=show, alpha=0.25)
+
+    def apply_legend(self):
+        show = bool(self.settings.get("graph_show_legend"))
+        for plot, *_ in self.plots:
+            legend = plot.getPlotItem().legend
+            if legend is not None:
+                legend.setVisible(show)
 
     def apply_scale(self, s):
         px = max(7, round(13 * s))
         font = QFont()
         font.setFamilies(FONT_FAMILIES)
         font.setPixelSize(px)
-        for plot, label in ((self.pos_plot, "micron"), (self.ang_plot, "uDeg")):
+        for plot, label, _, _ in self.plots:
             item = plot.getPlotItem()
-            for name in ("left", "bottom"):
+            for name in ("left", "right", "bottom"):
                 axis = item.getAxis(name)
                 axis.setTickFont(font)
                 axis.setStyle(tickTextOffset=2)
-            item.getAxis("left").setWidth(round(60 * s))
+            # Same widths on all plots keep the time axes aligned; wide enough for power ticks like "0.00315"
+            item.getAxis("left").setWidth(round(66 * s))
+            item.getAxis("right").setWidth(round(62 * s))
             item.getAxis("left").setLabel(label, **{"font-size": f"{px}px", "color": BLACK})
-            if plot is self.ang_plot:
+            if plot is self.power_plot:
                 item.getAxis("bottom").setLabel("Time (s)", **{"font-size": f"{px}px", "color": BLACK})
             legend = item.legend
+            if legend is None:
+                continue
             legend.setLabelTextSize(f"{px}px")
-            for _, label in legend.items:  # existing legend entries must be re-rendered at the new size
-                label.setAttr("size", f"{px}px")
-                label.setText(label.text)
+            for _, entry in legend.items:  # existing legend entries must be re-rendered at the new size
+                entry.setAttr("size", f"{px}px")
+                entry.setText(entry.text)
             legend.updateSize()
 
     def add_sample(self, t, values):
@@ -160,6 +183,13 @@ class GraphPanel(QFrame):
             self.times.popleft()
             self.values.popleft()
 
+    @staticmethod
+    def _padding(plot_is_power, lo, hi):
+        span = hi - lo
+        if plot_is_power:  # power is tiny (e.g. 0.0032 mW): pad relative to its size, not by 1 unit
+            return span * 0.15 if span > 0 else max(abs(hi) * 0.1, 1e-4)
+        return max(span * 0.15, 1.0 if span < 2 else 0.0)
+
     def redraw(self):
         if not self.times:
             return
@@ -169,14 +199,12 @@ class GraphPanel(QFrame):
         data = np.array(self.values, dtype=float)
         low, high = (t_now - window, t_now) if t_now > window else (0.0, window)
         visible = t >= low
-        for i, curve in enumerate(self.pos_curves):
-            curve.setData(t, data[:, i])
-        for i, curve in enumerate(self.ang_curves):
-            curve.setData(t, data[:, 3 + i])
-        for plot, columns in ((self.pos_plot, slice(0, 3)), (self.ang_plot, slice(3, 5))):
-            seen = data[visible][:, columns]
+        for (plot, _, first, specs), curves in zip(self.plots, self.curves):
+            for i, curve in enumerate(curves):
+                curve.setData(t, data[:, first + i])
+            seen = data[visible][:, first:first + len(specs)]
             lo, hi = float(seen.min()), float(seen.max())
-            pad = max((hi - lo) * 0.15, 1.0 if hi - lo < 2 else 0.0)
+            pad = self._padding(plot is self.power_plot, lo, hi)
             plot.setXRange(low, high, padding=0)
             plot.setYRange(lo - pad, hi + pad, padding=0)
 
@@ -202,6 +230,7 @@ class ControlTab(ScaledCanvas):
         controller.appStateChanged.connect(self.apply_state)
         controller.limitWarning.connect(self.stop_all_holds)
         controller.sessionStarted.connect(self.reset_graph)
+        controller.frozenChanged.connect(self._frozen_changed)
 
         self.refresh_timer = QTimer(self)
         self.refresh_timer.timeout.connect(self.refresh_readouts)
@@ -219,10 +248,12 @@ class ControlTab(ScaledCanvas):
     def _build_camera_and_branding(self):
         self.camera = CameraView()
         self.place(self.camera, 21, 66, 1015, 671)
-        self.place(ImageLabel(load_pixmap("LANL.png")), 1036, 72, 659, 149)
-        self.place(ImageLabel(load_pixmap("BYU.png")), 1707, 66, 278, 158)
+        # Logos shrunk to a thin strip (centred over the graph) so the graph panel has room for a third
+        # (power) plot while each plot keeps about the same height as before.
+        self.place(ImageLabel(load_pixmap("LANL.png")), 1337, 66, 247, 56)
+        self.place(ImageLabel(load_pixmap("BYU.png")), 1598, 66, 99, 56)
         self.graph = GraphPanel(self.settings)
-        self.place(self.graph, 1051, 243, 933, 256)
+        self.place(self.graph, 1051, 132, 933, 378)
 
     def _frame(self, x, y, w, h):
         frame = QFrame()
@@ -334,6 +365,7 @@ class ControlTab(ScaledCanvas):
             ("optimize", "Optimize Power (Ctrl 2)", 1591, 925, 393, 132, 36, False, self.controller.run_optimize),
             ("set_home", "Set Home (Ctrl 9)", 1591, 775, 393, 65, 34, False, self.controller.set_home),
             ("home", "Home (Ctrl 0)", 1591, 851, 393, 64, 34, False, self.controller.go_home),
+            ("freeze", "Freeze (Ctrl P)", 1250, 650, 230, 58, 26, False, self.controller.toggle_frozen),
         ]
         self.buttons = {}
         for name, text, x, y, w, h, font_px, primary, handler in specs:
@@ -361,7 +393,7 @@ class ControlTab(ScaledCanvas):
 
     def _can_jog(self, token):
         """Jogging is allowed in the Ready state; an already-held key may keep repeating while Moving."""
-        return self.app_state != "error" and not self.controller.algorithm_running
+        return self.app_state != "error" and not self.controller.algorithm_running and not self.controller.frozen
 
     def _mouse_press(self, letter):
         _, _, _, axis, sign = KEY_LAYOUT[letter]
@@ -509,6 +541,8 @@ class ControlTab(ScaledCanvas):
             self.graph_timer.setInterval(self._graph_period())
         elif key == "graph_show_grid":
             self.graph.apply_grid()
+        elif key == "graph_show_legend":
+            self.graph.apply_legend()
 
     def reset_graph(self):
         self._graph_t0 = time.time()
@@ -516,8 +550,21 @@ class ControlTab(ScaledCanvas):
         self.graph.values.clear()
 
     def sample_graph(self):
-        self.graph.add_sample(time.time() - self._graph_t0, self.state.display_values())
-        if self.isVisible():
+        # Sampling continues while frozen so Resume immediately shows the latest (re-polled) data.
+        with self.state.lock:
+            power = self.state.power_mw
+        self.graph.add_sample(time.time() - self._graph_t0, [*self.state.display_values(), power])
+        if self.isVisible() and not self.controller.frozen:
+            self.graph.redraw()
+
+    def _frozen_changed(self, frozen):
+        if frozen:
+            self.stop_all_holds()
+        button = self.buttons["freeze"]
+        button.setText("Resume (Ctrl P)" if frozen else "Freeze (Ctrl P)")
+        set_prop(button, "cyan", frozen)
+        self.apply_state(self.app_state)
+        if not frozen and self.isVisible():
             self.graph.redraw()
 
     def on_rescale(self):
@@ -531,7 +578,8 @@ class ControlTab(ScaledCanvas):
         self.app_state = state
         error = state == "error"
         busy = self.controller.algorithm_running  # Center / Optimize Power is running
-        locked = error or busy  # only these grey the controls out; plain jogging ("Moving") does not
+        frozen = self.controller.frozen
+        locked = error or busy or frozen  # only these grey the controls out; plain jogging ("Moving") does not
         if error:
             self.stop_all_holds()
         for button in self.key_buttons.values():
@@ -539,6 +587,7 @@ class ControlTab(ScaledCanvas):
         for name in ("set_home", "home", "center", "optimize"):
             self.buttons[name].setEnabled(not locked)
         self.buttons["save"].setEnabled(not error)
+        self.buttons["freeze"].setEnabled(not busy)
         for box in (self.linear_box, self.angular_box):
             box.setEnabled(not error)
         for edit in self.axis_edits:

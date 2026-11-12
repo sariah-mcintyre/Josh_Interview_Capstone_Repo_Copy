@@ -16,5 +16,6 @@
     "graph_window_s": 20,
     "graph_refresh_hz": 15,
     "graph_show_grid": true,
+    "graph_show_legend": false,
     "placeholder_duration_s": 3.0
 }
