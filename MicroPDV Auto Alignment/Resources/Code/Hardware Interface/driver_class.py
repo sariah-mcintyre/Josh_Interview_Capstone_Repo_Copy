@@ -38,6 +38,10 @@ class MotorDriverBase(Driver):
         """Start a RELATIVE move of `distance` (um for linear axes, uDeg for tip/tilt). Must not block."""
 
     @abstractmethod
+    def stop(self) -> None:
+        """Halt any move in progress and hold the current position (used by Freeze). Must not block."""
+
+    @abstractmethod
     def poll_position(self) -> float:
         """Return the current ACTUAL position (um or uDeg)."""
 

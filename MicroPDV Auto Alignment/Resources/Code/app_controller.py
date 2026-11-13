@@ -67,6 +67,7 @@ class AppController(QObject):
     limitWarning = pyqtSignal(str)
     sessionStarted = pyqtSignal()
     projectNameChanged = pyqtSignal(str)
+    operatorChanged = pyqtSignal(str)
     notesChanged = pyqtSignal(str)
     requestTab = pyqtSignal(str)
     algorithmFinished = pyqtSignal(str)
@@ -81,6 +82,7 @@ class AppController(QObject):
 
         self.notes_text = ""  # shared by the Project Start and Control notes boxes
         self.project_name = ""
+        self.operator_name = ""
         self.session_active = False
         self.exiting = False  # True once quit_app() has started, so shutdown can only ever run once
 
@@ -95,7 +97,7 @@ class AppController(QObject):
         self._algorithm_thread = None
         self.algorithm_running = False
         self.jog_hold_count = 0
-        self.frozen = False  # Freeze: no motor commands are sent and the graphs stop redrawing
+        self.frozen = False  # Freeze: motors held where they are (no commands are sent), graphs paused
         self.busy_message = ""
         self.app_state, self.message = "ready", ""
 
@@ -125,7 +127,7 @@ class AppController(QObject):
         self.stop_threads()
         if save and self.session_active:
             try:
-                self.log.save(self.display_project_name(), self.notes_text)
+                self.log.save(self.display_project_name(), self.display_operator_name(), self.notes_text)
             except OSError as exc:
                 log.exception("Saving the log failed")
                 show_message(self.main_window, "Save Failed", f"The log could not be saved:\n{exc}")
@@ -143,6 +145,13 @@ class AppController(QObject):
         self.project_name = name
         self.projectNameChanged.emit(name)
 
+    def display_operator_name(self):
+        return self.operator_name.strip() or "Unknown Operator"
+
+    def set_operator_name(self, name):
+        self.operator_name = name
+        self.operatorChanged.emit(name)
+
     def set_notes(self, text):
         if text != self.notes_text:
             self.notes_text = text
@@ -152,7 +161,8 @@ class AppController(QObject):
         if not self.session_active:
             self.session_active = True
             self.log.start()
-            self.log.log_event(f"BEGIN project '{self.display_project_name()}'")
+            self.log.log_event(f"BEGIN project '{self.display_project_name()}' "
+                               f"operator '{self.display_operator_name()}'")
             self.sessionStarted.emit()
         self.requestTab.emit("control")
 
@@ -231,19 +241,46 @@ class AppController(QObject):
 
     # -- freeze ------------------------------------------------------------------------------
     def set_frozen(self, frozen):
-        """Freeze blocks every new motor command (jogs, typed values, Home, Center, Optimize) and pauses
-        the graphs. Not allowed while Center / Optimize Power is running (it would stall half-way)."""
+        """Freeze stops every motor where it is and blocks all motor commands (jogs, typed values, Home,
+        Center, Optimize Power) until Resume; the Control tab also pauses its graphs while frozen.
+        Not allowed while Center / Optimize Power is running (that would stall it half-way)."""
         frozen = bool(frozen)
         if frozen == self.frozen or (frozen and self.algorithm_running):
             return False
-        self.frozen = frozen
-        self.log.log_event("FREEZE (motors and graphs paused)" if frozen else "RESUME (motors and graphs live)")
+        self.frozen = frozen  # set before stopping, so no new command can slip in
+        if frozen:
+            self.stop_motors()
+            self.log.log_event("FREEZE (motors stopped and held, graphs paused)")
+        else:
+            self.log.log_event("RESUME (motors and graphs live)")
         self.frozenChanged.emit(frozen)
         self._update_state()
         return True
 
     def toggle_frozen(self):
         return self.set_frozen(not self.frozen)
+
+    def stop_motors(self):
+        """Halt every motor where it is, and make that position the commanded one for each axis."""
+        for motor in self.motors:
+            if motor.is_connected:
+                try:
+                    motor.stop()
+                except Exception as exc:
+                    log.error("%s stop failed: %s", motor.name, exc)
+                    self.log.log_event(f"{motor.name.upper()} STOP FAILED: {exc}")
+        for axis, motor_number in enumerate(AXIS_MOTOR):
+            motor = self.motors[motor_number - 1]
+            if not motor.is_connected:
+                continue
+            try:
+                position = motor.poll_position()
+            except Exception as exc:
+                log.error("%s poll failed: %s", motor.name, exc)
+                continue
+            with self.state.lock:
+                self.state.actual[axis] = position
+                self.state.target[axis] = position
 
     # -- motor commands (safe to call from the GUI thread or the optimization thread) ---------
     def limit(self, axis):
@@ -253,7 +290,8 @@ class AppController(QObject):
 
     def jog_axis(self, axis, delta, source="program"):
         """Move one axis by `delta` (um / uDeg) relative to where it was last commanded. The command is
-        NEVER sent to the motor if the ACTUAL position would pass the limit; a warning is raised instead."""
+        NEVER sent to the motor if the ACTUAL position would pass the limit; a warning is raised instead.
+        Nothing is sent while frozen."""
         if self.frozen:
             return False
         unit = AXIS_UNITS[axis]
@@ -581,8 +619,8 @@ class MainWindow(QWidget):
 
         add("Esc", self.controller.request_exit)
         add("Ctrl+Tab", lambda: self.cycle_tab(+1))
-        for sequence, name in (("Ctrl+9", "set_home"), ("Ctrl+0", "home"), ("Ctrl+1", "center"), ("Ctrl+2", "optimize"), ("Ctrl+P", "freeze"),
-                               ("Ctrl+Return", "save"), ("Ctrl+Enter", "save")):
+        for sequence, name in (("Ctrl+9", "set_home"), ("Ctrl+0", "home"), ("Ctrl+1", "center"), ("Ctrl+2", "optimize"),
+                               ("Ctrl+P", "freeze"), ("Ctrl+Return", "save"), ("Ctrl+Enter", "save")):
             add(sequence, lambda n=name: self._press_control_button(n))
 
     def _press_control_button(self, name):

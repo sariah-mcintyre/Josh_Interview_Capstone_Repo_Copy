@@ -1,18 +1,19 @@
-"""Control tab: camera feed, jog keys, live graph, position / orientation read-outs, jog intervals,
-notes and the Set Home / Home / Center / Optimize Power / Freeze / Save and Run Test buttons.
+"""Control tab: camera feed, jog keys, live graphs (power, position, orientation), position / orientation
+read-outs, jog intervals, notes and the Set Home / Home / Center / Optimize Power / Freeze / Save and Run Test
+buttons.
 
 Keyboard: Q W E / A S D jog X Y Z, Z / C jog tip, R / F jog tilt, - + change the linear jog interval,
 [ ] change the tip/tilt jog interval, Ctrl+9 Set Home, Ctrl+0 Home, Ctrl+1 Center, Ctrl+2 Optimize Power,
-Ctrl+P Freeze / Resume, Ctrl+Enter Save and Run Test. Press = one interval, hold = continuous, mouse wheel over a key = jog.
+Ctrl+P Freeze / Resume, Ctrl+Enter Save and Run Test. Press = one interval, hold = continuous,
+mouse wheel over a key = jog.
 """
 import time
-from collections import deque
 
 import numpy as np
 import pyqtgraph as pg
 from PyQt6.QtCore import QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QFontMetrics, QImage, QPixmap
-from PyQt6.QtWidgets import QFrame, QLabel, QPushButton, QVBoxLayout
+from PyQt6.QtWidgets import QFrame, QGraphicsItem, QLabel, QPushButton
 
 from app_utils import (BLACK, BROWN, FONT_FAMILIES, GREEN, NAVY, NUM_MOTORS, RED, TEAL, WHITE, ImageLabel,
                        NotesEdit, ScaledCanvas, ValueEdit, arrow_pixmaps, fmt_axis, is_linear, load_pixmap,
@@ -33,6 +34,7 @@ KEY_CAPTIONS = [("-Z", 136, 771), ("+Y", 229, 771), ("+Z", 322, 771), ("-X", 82,
                 ("-Y", 230, 976), ("Tilt", 443, 876), ("Tip", 233, 1028)]
 
 DEVICE_NAMES = [f"Motor {n}" for n in range(1, NUM_MOTORS + 1)] + ["uPDV", "Camera"]
+FREEZE_TEXT, RESUME_TEXT = "Freeze (Ctrl P)", "Resume (Ctrl P)"
 
 
 def fmt_interval(value):
@@ -84,129 +86,300 @@ class CameraView(QLabel):
                                                        Qt.TransformationMode.SmoothTransformation))
 
 
-class GraphPanel(QFrame):
-    """Real-time position (um), orientation (uDeg) and uPDV power (mW) graphs, drawn with PyQtGraph.
+# ==============================================================================================
+# Live graphs
+#
+# The graphs are redrawn up to `graph_refresh_hz` times a second on the GUI thread, so every per-frame
+# cost here is paid by the whole program (key presses, timers, ...). Measured at Retina resolution, these
+# choices keep three graphs cheaper than the original two:
+#   * the power curve uses a 1 px pen: an antialiased 2 px pen takes ~4x longer to draw on noisy data;
+#   * the left / right axes (tick labels and horizontal grid lines) are cached as pictures, and their y range
+#     only changes when the data leaves it, so they are normally not re-drawn at all;
+#   * axis sizes are fixed and pyqtgraph's automatic SI-prefix labels are off: either one otherwise
+#     re-builds the axis labels after every range change and paints each graph twice per frame;
+#   * time tick labels are drawn only under the bottom graph, the right axis draws no grid of its own
+#     (it would draw every grid line a second time) and the graphs ignore the mouse (pyqtgraph does a lot of
+#     Python work on every mouse move over a plot);
+#   * hidden graphs are not updated, and nothing is redrawn while the graph is frozen.
+# ==============================================================================================
+POWER_PEN_WIDTH = 1          # the noisy power line (px)
+MOTION_PEN_WIDTH = 2         # position / orientation lines: mostly flat steps, cheap even at 2 px
+GRID_ALPHA = 63              # 0.25 * 255, the original grid opacity
+MAX_DRAW_POINTS = 2000       # per curve; longer histories are min/max-decimated before drawing
+# The y axes are sized to fit a tick value this wide at any window size (values that do not fit are not
+# drawn); TICK_TEXT_GAP is pyqtgraph's tick length + text offset (not scaled) plus a little room.
+WIDEST_TICK, TICK_TEXT_GAP = "-0.0000", 9
+# Reference sizes (multiplied by the window scale)
+TIME_AXIS_H, BARE_AXIS_H, CHART_GAP = 36, 3, 6
 
+
+class SampleBuffer:
+    """Graph history: time stamps plus one row of values per sample in preallocated numpy arrays, so adding
+    a sample is cheap and a redraw never has to convert Python lists into arrays."""
+
+    def __init__(self, columns, capacity=2048):
+        self.t = np.empty(capacity)
+        self.v = np.empty((capacity, columns))
+        self.n = 0
+
+    def clear(self):
+        self.n = 0
+
+    def append(self, t, values, keep_s):
+        """Add one sample. When the arrays are full, samples older than `keep_s` seconds are dropped."""
+        if self.n == len(self.t):
+            first = max(0, int(np.searchsorted(self.t[:self.n], t - keep_s)) - 1)
+            kept = self.n - first
+            if kept > len(self.t) * 3 // 4:  # long time window: most samples are still needed, so grow
+                self.t = np.concatenate([self.t, np.empty_like(self.t)])
+                self.v = np.concatenate([self.v, np.empty_like(self.v)])
+            else:
+                self.t[:kept] = self.t[first:self.n]
+                self.v[:kept] = self.v[first:self.n]
+                self.n = kept
+        self.t[self.n] = t
+        self.v[self.n] = values
+        self.n += 1
+
+    def until(self, t_end=None):
+        """(times, values) views of all samples up to `t_end` seconds (every sample if None)."""
+        n = self.n if t_end is None else int(np.searchsorted(self.t[:self.n], t_end, side="right"))
+        return self.t[:n], self.v[:n]
+
+
+def decimate(t, v, max_points):
+    """Reduce (t, v) to about `max_points` rows for drawing. Each bucket of samples keeps its minimum and
+    maximum, so short spikes stay visible; the newest samples are kept as they are."""
+    bucket = -(-2 * len(t) // max_points)  # ceil(2 n / max_points)
+    if bucket < 2:
+        return t, v
+    m = (len(t) - 1) // bucket * bucket  # the newest sample always stays in the exact tail
+    tb = t[:m].reshape(-1, bucket)
+    vb = v[:m].reshape(-1, bucket, v.shape[1])
+    t_out = np.concatenate([np.column_stack([tb[:, 0], tb[:, bucket // 2]]).ravel(), t[m:]])
+    v_out = np.concatenate([np.stack([vb.min(axis=1), vb.max(axis=1)], axis=1).reshape(-1, v.shape[1]), v[m:]])
+    return t_out, v_out
+
+
+def sticky_range(current, lo, hi, floor_pad):
+    """Y range for data spanning lo..hi. The current range is kept while the data fits comfortably inside
+    it and still fills a fair part of it, because every change re-draws both y axes."""
+    span = hi - lo
+    if current is not None:
+        c_lo, c_hi = current
+        room = c_hi - c_lo
+        if lo >= c_lo + 0.02 * room and hi <= c_hi - 0.02 * room and span + 2 * floor_pad >= 0.4 * room:
+            return current
+    pad = max(span * 0.15, floor_pad)
+    return (lo - pad, hi + pad)
+
+
+def unit_floor_pad(lo, hi):
+    """Position / orientation: at least +/-1 um (uDeg) around flat data, as before."""
+    return 1.0 if hi - lo < 2 else 0.0
+
+
+def power_floor_pad(lo, hi):
+    """Power is tiny (e.g. 0.0032 mW): pad by 2 % of the reading instead of by whole units."""
+    return max(abs(lo + hi) * 0.01, 1e-6)
+
+
+class StripChart:
+    """One graph of the panel: a PyQtGraph PlotWidget, its curves and its current x / y ranges."""
+
+    def __init__(self, parent, ylabel, first_column, curves, floor_pad, pen_width):
+        self.ylabel = ylabel
+        self.first = first_column
+        self.count = len(curves)
+        self.floor_pad = floor_pad
+        self.is_bottom = False
+        self.x_range = self.y_range = None
+
+        self.widget = pg.PlotWidget(parent=parent, background=WHITE)
+        self.widget.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)  # display only
+        self.widget.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.item = self.widget.getPlotItem()
+        self.item.setMenuEnabled(False)
+        self.item.hideButtons()
+        self.view = self.item.getViewBox()
+        self.view.setMouseEnabled(False, False)
+        self.view.disableAutoRange()
+        self.item.showAxis("right")  # the same y values again, next to the newest data
+        self.item.setLabel("left", ylabel)
+        # (the hidden top axis still follows every range change, so it needs this too)
+        for name in ("left", "right", "bottom", "top"):
+            self.item.getAxis(name).enableAutoSIPrefix(False)
+        for name in ("left", "right", "bottom"):
+            axis = self.item.getAxis(name)
+            axis.setStyle(autoExpandTextSpace=False, tickTextOffset=2)
+            axis.setPen(pg.mkPen(NAVY, width=1))
+            axis.setTextPen(pg.mkPen(BLACK))
+        for name in ("left", "right"):  # re-drawn only when the y range (or the size) changes
+            self.item.getAxis(name).setCacheMode(QGraphicsItem.CacheMode.DeviceCoordinateCache)
+        # The left axis draws the grid, which makes it drop labels that would stick out past the plot's
+        # edge; the right axis must do the same or the two sides would show different values.
+        self.item.getAxis("right").setStyle(hideOverlappingLabels=True)
+        # A key is only useful with several lines (the single power line is named by its axis label).
+        self.legend = None
+        if len(curves) > 1:
+            self.legend = self.item.addLegend(offset=(-8, 4), labelTextColor=BLACK, brush=pg.mkBrush(WHITE),
+                                              pen=pg.mkPen(NAVY, width=1), colCount=len(curves))
+        self.curves = []
+        for name, color in curves:
+            curve = pg.PlotCurveItem(pen=pg.mkPen(color, width=pen_width), name=name, antialias=True,
+                                     skipFiniteCheck=True)
+            self.item.addItem(curve)  # also adds it to the key
+            self.curves.append(curve)
+
+    def apply_scale(self, s, font, px):
+        for name in ("left", "right", "bottom"):
+            self.item.getAxis(name).setTickFont(font)
+        metrics = QFontMetrics(font)
+        text_width = metrics.horizontalAdvance(WIDEST_TICK) + TICK_TEXT_GAP
+        left = self.item.getAxis("left")
+        left.setWidth(text_width + metrics.height())  # + the rotated caption ("mW", "micron", "uDeg")
+        left.setLabel(self.ylabel, **{"font-size": f"{px}px", "color": BLACK})
+        self.item.getAxis("right").setWidth(text_width)
+        bottom = self.item.getAxis("bottom")
+        bottom.setStyle(showValues=self.is_bottom)  # only the bottom graph shows the time values
+        if self.is_bottom:
+            bottom.setLabel("Time (s)", **{"font-size": f"{px}px", "color": BLACK})
+        else:
+            bottom.showLabel(False)
+        bottom.setHeight(self.time_axis_height(s))
+        if self.legend is not None:
+            self.legend.setLabelTextSize(f"{px}px")
+            for _, label in self.legend.items:  # existing entries must be re-rendered at the new size
+                label.setAttr("size", f"{px}px")
+                label.setText(label.text)
+            self.legend.updateSize()
+
+    def time_axis_height(self, s):
+        return round(TIME_AXIS_H * s) if self.is_bottom else max(1, round(BARE_AXIS_H * s))
+
+    def set_grid(self, alpha):
+        self.item.getAxis("bottom").setGrid(alpha)
+        self.item.getAxis("left").setGrid(alpha)
+        self.item.getAxis("right").setGrid(False)
+
+    def show_data(self, t, v, start, x_range):
+        """Plot columns first..first+count of v against t; rows from `start` on lie inside x_range."""
+        columns = v[:, self.first:self.first + self.count]
+        for i, curve in enumerate(self.curves):
+            curve.setData(t, columns[:, i])
+        seen = columns[start:]
+        lo, hi = float(seen.min()), float(seen.max())
+        y_range = sticky_range(self.y_range, lo, hi, self.floor_pad(lo, hi))
+        new_x = x_range if x_range != self.x_range else None
+        new_y = y_range if y_range != self.y_range else None
+        if new_x or new_y:
+            self.view.setRange(xRange=new_x, yRange=new_y, padding=0, disableAutoRange=False)
+            # pyqtgraph would apply the new range at paint time, which marks the graph dirty again and
+            # paints it twice; applying it now keeps it to one paint per frame.
+            self.view.updateMatrix()
+            self.x_range, self.y_range = x_range, y_range
+
+
+class GraphPanel(QFrame):
+    """Live graphs drawn with PyQtGraph: uPDV power (mW) on top, then position (um) and orientation (uDeg).
+    Settings can hide the position / orientation graphs so the power graph fills the whole panel.
     Each sample is [x, y, z, tip, tilt, power]."""
 
-    POS_CURVES = (("x", TEAL), ("y", BROWN), ("z", GREEN))
-    ANG_CURVES = (("tip", TEAL), ("tilt", BROWN))
-    POWER_CURVES = (("power", RED),)
+    COLUMNS = 6
 
     def __init__(self, settings):
         super().__init__()
         self.settings = settings
         self.setObjectName("box")
+        self._scale = 1.0
         pg.setConfigOptions(antialias=True)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(4, 4, 4, 2)
-        layout.setSpacing(0)
-        self.pos_plot = self._make_plot("micron", False, len(self.POS_CURVES))
-        self.ang_plot = self._make_plot("uDeg", False, len(self.ANG_CURVES))
-        self.power_plot = self._make_plot("mW", True, 0)  # one curve: the axis label is enough, no legend
-        # (plot, y-axis label, first data column, curve specs)
-        self.plots = [(self.pos_plot, "micron", 0, self.POS_CURVES), (self.ang_plot, "uDeg", 3, self.ANG_CURVES),
-                      (self.power_plot, "mW", 5, self.POWER_CURVES)]
-        self.curves = []
-        for plot, _, first, specs in self.plots:
-            layout.addWidget(plot, 1)
-            self.curves.append([plot.plot(pen=pg.mkPen(c, width=2), name=n) for n, c in specs])
-        self.times = deque()
-        self.values = deque()
+        self.buffer = SampleBuffer(self.COLUMNS)
+        self.power = StripChart(self, "mW", 5, (("power", RED),), power_floor_pad, POWER_PEN_WIDTH)
+        self.position = StripChart(self, "micron", 0, (("x", TEAL), ("y", BROWN), ("z", GREEN)), unit_floor_pad,
+                                   MOTION_PEN_WIDTH)
+        self.orientation = StripChart(self, "uDeg", 3, (("tip", TEAL), ("tilt", BROWN)), unit_floor_pad,
+                                      MOTION_PEN_WIDTH)
+        self.charts = (self.power, self.position, self.orientation)  # top to bottom
+        self.visible_charts = list(self.charts)
         self.apply_grid()
         self.apply_legend()
+        self.apply_visibility()
 
-    def _make_plot(self, ylabel, show_time, curve_count):
-        plot = pg.PlotWidget(background=WHITE)
-        item = plot.getPlotItem()
-        item.setMouseEnabled(False, False)
-        item.setMenuEnabled(False)
-        item.hideButtons()
-        item.setLabel("left", ylabel)
-        item.showAxis("right")  # same tick values on the right, next to the newest data
-        item.getAxis("right").setStyle(showValues=True)
-        if show_time:
-            item.setLabel("bottom", "Time (s)")
-        for name in ("left", "right", "bottom"):
-            axis = item.getAxis(name)
-            axis.setPen(pg.mkPen(NAVY, width=1))
-            axis.setTextPen(pg.mkPen(BLACK))
-            axis.enableAutoSIPrefix(False)  # keep real values (0.0032 mW), not a "(x0.001)" axis label
-        if curve_count:
-            item.addLegend(offset=(-8, 4), labelTextColor=BLACK, brush=pg.mkBrush(WHITE),
-                           pen=pg.mkPen(NAVY, width=1), colCount=curve_count)  # side by side keeps it short
-        return plot
-
+    # -- settings ----------------------------------------------------------------------------
     def apply_grid(self):
-        show = bool(self.settings.get("graph_show_grid"))
-        for plot, *_ in self.plots:
-            plot.getPlotItem().showGrid(x=show, y=show, alpha=0.25)
+        alpha = GRID_ALPHA if self.settings.get("graph_show_grid") else False
+        for chart in self.charts:
+            chart.set_grid(alpha)
 
     def apply_legend(self):
         show = bool(self.settings.get("graph_show_legend"))
-        for plot, *_ in self.plots:
-            legend = plot.getPlotItem().legend
-            if legend is not None:
-                legend.setVisible(show)
+        for chart in self.charts:
+            if chart.legend is not None:
+                chart.legend.setVisible(show)
 
+    def apply_visibility(self):
+        """All three graphs (power on top), or only the power graph filling the whole panel."""
+        show_position = bool(self.settings.get("graph_show_position"))
+        self.visible_charts = [self.power] + ([self.position, self.orientation] if show_position else [])
+        for chart in (self.position, self.orientation):
+            chart.widget.setVisible(show_position)
+        for chart in self.charts:
+            chart.is_bottom = chart is self.visible_charts[-1]
+        self.apply_scale(self._scale)
+
+    # -- geometry ----------------------------------------------------------------------------
     def apply_scale(self, s):
+        self._scale = s
         px = max(7, round(13 * s))
         font = QFont()
         font.setFamilies(FONT_FAMILIES)
         font.setPixelSize(px)
-        for plot, label, _, _ in self.plots:
-            item = plot.getPlotItem()
-            for name in ("left", "right", "bottom"):
-                axis = item.getAxis(name)
-                axis.setTickFont(font)
-                axis.setStyle(tickTextOffset=2)
-            # Same widths on all plots keep the time axes aligned; wide enough for power ticks like "0.00315"
-            item.getAxis("left").setWidth(round(66 * s))
-            item.getAxis("right").setWidth(round(62 * s))
-            item.getAxis("left").setLabel(label, **{"font-size": f"{px}px", "color": BLACK})
-            if plot is self.power_plot:
-                item.getAxis("bottom").setLabel("Time (s)", **{"font-size": f"{px}px", "color": BLACK})
-            legend = item.legend
-            if legend is None:
-                continue
-            legend.setLabelTextSize(f"{px}px")
-            for _, entry in legend.items:  # existing legend entries must be re-rendered at the new size
-                entry.setAttr("size", f"{px}px")
-                entry.setText(entry.text)
-            legend.updateSize()
+        for chart in self.charts:
+            chart.apply_scale(s, font, px)
+        self._layout_charts()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._layout_charts()
+
+    def _layout_charts(self):
+        """Stack the visible graphs; the bottom one is taller by its time axis so all plot areas match."""
+        s = self._scale
+        area = self.contentsRect().adjusted(4, 4, -4, -2)
+        charts = self.visible_charts
+        gap = round(CHART_GAP * s)
+        extra = charts[-1].time_axis_height(s) - max(1, round(BARE_AXIS_H * s)) if len(charts) > 1 else 0
+        each = (area.height() - gap * (len(charts) - 1) - extra) / len(charts)
+        y = area.top()
+        for i, chart in enumerate(charts):
+            height = area.bottom() + 1 - y if i == len(charts) - 1 else round(each)
+            chart.widget.setGeometry(area.left(), y, area.width(), max(1, height))
+            y += height + gap
+
+    # -- data --------------------------------------------------------------------------------
+    def clear(self):
+        self.buffer.clear()
 
     def add_sample(self, t, values):
-        self.times.append(t)
-        self.values.append(values)
-        horizon = t - float(self.settings.get("graph_window_s")) * 2
-        while self.times and self.times[0] < horizon:
-            self.times.popleft()
-            self.values.popleft()
+        self.buffer.append(t, values, keep_s=float(self.settings.get("graph_window_s")) + 5.0)
 
-    @staticmethod
-    def _padding(plot_is_power, lo, hi):
-        span = hi - lo
-        if plot_is_power:  # power is tiny (e.g. 0.0032 mW): pad relative to its size, not by 1 unit
-            return span * 0.15 if span > 0 else max(abs(hi) * 0.1, 1e-4)
-        return max(span * 0.15, 1.0 if span < 2 else 0.0)
-
-    def redraw(self):
-        if not self.times:
+    def redraw(self, t_end=None):
+        """Show the newest graph_window_s seconds (ending at `t_end` while frozen) on the visible graphs."""
+        t_all, v_all = self.buffer.until(t_end)
+        if not len(t_all):
             return
         window = float(self.settings.get("graph_window_s"))
-        t_now = self.times[-1]
-        t = np.fromiter(self.times, float)
-        data = np.array(self.values, dtype=float)
-        low, high = (t_now - window, t_now) if t_now > window else (0.0, window)
-        visible = t >= low
-        for (plot, _, first, specs), curves in zip(self.plots, self.curves):
-            for i, curve in enumerate(curves):
-                curve.setData(t, data[:, first + i])
-            seen = data[visible][:, first:first + len(specs)]
-            lo, hi = float(seen.min()), float(seen.max())
-            pad = self._padding(plot is self.power_plot, lo, hi)
-            plot.setXRange(low, high, padding=0)
-            plot.setYRange(lo - pad, hi + pad, padding=0)
+        t_now = float(t_all[-1])
+        x_range = (t_now - window, t_now) if t_now > window else (0.0, window)
+        first = max(0, int(np.searchsorted(t_all, x_range[0])) - 1)  # one sample past the left edge
+        t, v = t_all[first:], v_all[first:]
+        if len(t) > MAX_DRAW_POINTS:
+            t, v = decimate(t, v, MAX_DRAW_POINTS)
+        else:
+            t, v = t.copy(), v.copy()  # the curves keep these; the buffer's rows get reused
+        start = int(np.searchsorted(t, x_range[0]))
+        for chart in self.visible_charts:
+            chart.show_data(t, v, start, x_range)
 
 
 class ControlTab(ScaledCanvas):
@@ -219,6 +392,7 @@ class ControlTab(ScaledCanvas):
         self.angular_interval = float(self.settings.get("default_jog_angular_udeg"))
         self._holds = {}          # token -> (QTimer, KeyButton or None, key letter)
         self._graph_t0 = time.time()
+        self._frozen_at = None    # graph time (s) when Freeze was pressed; None while live
         self.key_buttons = {}
         self.app_state = "ready"
 
@@ -248,10 +422,9 @@ class ControlTab(ScaledCanvas):
     def _build_camera_and_branding(self):
         self.camera = CameraView()
         self.place(self.camera, 21, 66, 1015, 671)
-        # Logos shrunk to a thin strip (centred over the graph) so the graph panel has room for a third
-        # (power) plot while each plot keeps about the same height as before.
-        self.place(ImageLabel(load_pixmap("LANL.png")), 1337, 66, 247, 56)
-        self.place(ImageLabel(load_pixmap("BYU.png")), 1598, 66, 99, 56)
+        # The logos are a thin strip centred over the graphs, so the graph panel has room for three graphs.
+        self.place(ImageLabel(load_pixmap("LANL.png")), 1338, 66, 247, 56)
+        self.place(ImageLabel(load_pixmap("BYU.png")), 1598, 66, 98, 56)
         self.graph = GraphPanel(self.settings)
         self.place(self.graph, 1051, 132, 933, 378)
 
@@ -365,7 +538,9 @@ class ControlTab(ScaledCanvas):
             ("optimize", "Optimize Power (Ctrl 2)", 1591, 925, 393, 132, 36, False, self.controller.run_optimize),
             ("set_home", "Set Home (Ctrl 9)", 1591, 775, 393, 65, 34, False, self.controller.set_home),
             ("home", "Home (Ctrl 0)", 1591, 851, 393, 64, 34, False, self.controller.go_home),
-            ("freeze", "Freeze (Ctrl P)", 1250, 650, 230, 58, 26, False, self.controller.toggle_frozen),
+            # just below the jog intervals, between the XYZ picture and the device list (it ends before
+            # "Motor 1: Disconnected" starts, even at the smallest window size)
+            ("freeze", FREEZE_TEXT, 1240, 634, 260, 47, 24, False, self.controller.toggle_frozen),
         ]
         self.buttons = {}
         for name, text, x, y, w, h, font_px, primary, handler in specs:
@@ -378,6 +553,7 @@ class ControlTab(ScaledCanvas):
             button.clicked.connect(lambda _=False, fn=handler: fn())
             self.place(button, x, y, w, h, font_px=font_px, bold=True)
             self.buttons[name] = button
+        self.buttons["freeze"].setToolTip("Stop the motors where they are and pause the graphs (Ctrl P)")
 
     # ==========================================================================================
     # Jogging
@@ -543,29 +719,36 @@ class ControlTab(ScaledCanvas):
             self.graph.apply_grid()
         elif key == "graph_show_legend":
             self.graph.apply_legend()
+        elif key in ("graph_show_position", "graph_window_s"):
+            if key == "graph_show_position":
+                self.graph.apply_visibility()
+            self.graph.redraw(self._frozen_at)  # also fills graphs that were hidden, even while frozen
 
     def reset_graph(self):
         self._graph_t0 = time.time()
-        self.graph.times.clear()
-        self.graph.values.clear()
+        self.graph.clear()
 
     def sample_graph(self):
-        # Sampling continues while frozen so Resume immediately shows the latest (re-polled) data.
+        """Graph timer: record one sample, and redraw only when the graph can be seen and is not frozen.
+        Sampling goes on while frozen, so Resume shows the latest (re-polled) values straight away."""
         with self.state.lock:
             power = self.state.power_mw
-        self.graph.add_sample(time.time() - self._graph_t0, [*self.state.display_values(), power])
-        if self.isVisible() and not self.controller.frozen:
+        self.graph.add_sample(time.time() - self._graph_t0, (*self.state.display_values(), power))
+        if not self.controller.frozen and self.isVisible():
             self.graph.redraw()
 
     def _frozen_changed(self, frozen):
+        button = self.buttons["freeze"]
+        button.setText(RESUME_TEXT if frozen else FREEZE_TEXT)
+        set_prop(button, "cyan", frozen)
         if frozen:
             self.stop_all_holds()
-        button = self.buttons["freeze"]
-        button.setText("Resume (Ctrl P)" if frozen else "Freeze (Ctrl P)")
-        set_prop(button, "cyan", frozen)
+            self._frozen_at = time.time() - self._graph_t0
+        else:
+            self._frozen_at = None
+            if self.isVisible():
+                self.graph.redraw()  # catch up at once with the samples taken while frozen
         self.apply_state(self.app_state)
-        if not frozen and self.isVisible():
-            self.graph.redraw()
 
     def on_rescale(self):
         for edit in (*self.axis_edits, self.linear_box, self.angular_box):
@@ -578,8 +761,8 @@ class ControlTab(ScaledCanvas):
         self.app_state = state
         error = state == "error"
         busy = self.controller.algorithm_running  # Center / Optimize Power is running
-        frozen = self.controller.frozen
-        locked = error or busy or frozen  # only these grey the controls out; plain jogging ("Moving") does not
+        # only these grey the controls out; plain jogging ("Moving") does not
+        locked = error or busy or self.controller.frozen
         if error:
             self.stop_all_holds()
         for button in self.key_buttons.values():

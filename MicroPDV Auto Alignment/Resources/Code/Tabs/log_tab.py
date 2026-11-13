@@ -25,10 +25,12 @@ class LogView(QFrame):
         self.text.setMaximumBlockCount(100_000)
         layout.addWidget(self.header)
         layout.addWidget(self.text, 1)
-        self.set_project("")
+        self.set_header("", "")
 
-    def set_project(self, project):
-        self.header.setText(f"Project:  {project}\n{HEADER_RULE}")
+    def set_header(self, project, operator=None):
+        """Pinned title. `operator` None (logs saved before the Operator box existed) leaves it out."""
+        title = f"Project:  {project}" + ("" if operator is None else f"          Operator:  {operator}")
+        self.header.setText(f"{title}\n{HEADER_RULE}")
 
     def set_lines(self, lines):
         self.text.setPlainText("\n".join(lines))
@@ -73,7 +75,8 @@ class LogTab(ScaledCanvas):
         self.place(self.view, 683, 243, 1301, 812)
 
         controller.log.lineAdded.connect(self._on_line)
-        controller.projectNameChanged.connect(self._on_project)
+        controller.projectNameChanged.connect(self._on_names)
+        controller.operatorChanged.connect(self._on_names)
         self.show_current_log()
 
     # -- slots (bound methods, so cross-thread signals are delivered on the GUI thread) -------
@@ -81,22 +84,22 @@ class LogTab(ScaledCanvas):
         if self.live:
             self.view.append_line(line)
 
-    def _on_project(self, name):
+    def _on_names(self, _name):
         if self.live:
-            self.view.set_project(name)
+            self.view.set_header(self.controller.project_name, self.controller.operator_name)
 
     def show_current_log(self):
         self.live = True
         set_prop(self.current_button, "cyan", True)
         self.history.clear_selection()
-        self.view.set_project(self.controller.project_name)
+        self.view.set_header(self.controller.project_name, self.controller.operator_name)
         self.view.set_lines(self.controller.log.lines())
 
     def show_saved_log(self, path):
         self.live = False
         set_prop(self.current_button, "cyan", False)
         header, body = read_log_file(path)
-        self.view.set_project(header.get("Project", ""))
+        self.view.set_header(header.get("Project", ""), header.get("Operator"))
         self.view.set_lines(body)
 
     def on_show(self):
