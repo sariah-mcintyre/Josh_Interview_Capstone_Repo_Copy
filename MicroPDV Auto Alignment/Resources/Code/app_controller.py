@@ -67,9 +67,11 @@ class AppController(QObject):
     limitWarning = pyqtSignal(str)
     sessionStarted = pyqtSignal()
     projectNameChanged = pyqtSignal(str)
+    operatorChanged = pyqtSignal(str)
     notesChanged = pyqtSignal(str)
     requestTab = pyqtSignal(str)
     algorithmFinished = pyqtSignal(str)
+    frozenChanged = pyqtSignal(bool)
 
     def __init__(self, settings):
         super().__init__()
@@ -80,7 +82,9 @@ class AppController(QObject):
 
         self.notes_text = ""  # shared by the Project Start and Control notes boxes
         self.project_name = ""
+        self.operator_name = ""
         self.session_active = False
+        self.exiting = False  # True once quit_app() has started, so shutdown can only ever run once
 
         # Hardware (PLACEHOLDER simulated drivers - swap in drivers.py)
         self.motors = [SimMotorDriver(n) for n in range(1, NUM_MOTORS + 1)]
@@ -93,6 +97,7 @@ class AppController(QObject):
         self._algorithm_thread = None
         self.algorithm_running = False
         self.jog_hold_count = 0
+        self.frozen = False  # Freeze: motors held where they are (no commands are sent), graphs paused
         self.busy_message = ""
         self.app_state, self.message = "ready", ""
 
@@ -122,7 +127,7 @@ class AppController(QObject):
         self.stop_threads()
         if save and self.session_active:
             try:
-                self.log.save(self.display_project_name(), self.notes_text)
+                self.log.save(self.display_project_name(), self.display_operator_name(), self.notes_text)
             except OSError as exc:
                 log.exception("Saving the log failed")
                 show_message(self.main_window, "Save Failed", f"The log could not be saved:\n{exc}")
@@ -140,6 +145,13 @@ class AppController(QObject):
         self.project_name = name
         self.projectNameChanged.emit(name)
 
+    def display_operator_name(self):
+        return self.operator_name.strip() or "Unknown Operator"
+
+    def set_operator_name(self, name):
+        self.operator_name = name
+        self.operatorChanged.emit(name)
+
     def set_notes(self, text):
         if text != self.notes_text:
             self.notes_text = text
@@ -149,7 +161,8 @@ class AppController(QObject):
         if not self.session_active:
             self.session_active = True
             self.log.start()
-            self.log.log_event(f"BEGIN project '{self.display_project_name()}'")
+            self.log.log_event(f"BEGIN project '{self.display_project_name()}' "
+                               f"operator '{self.display_operator_name()}'")
             self.sessionStarted.emit()
         self.requestTab.emit("control")
 
@@ -214,6 +227,8 @@ class AppController(QObject):
             new_state, message = "moving", self.busy_message if self.algorithm_running else ""
         else:
             new_state, message = "ready", ""
+        if self.frozen and new_state != "error":
+            message = "Frozen (Ctrl P to resume)"
         if (new_state, message) != (self.app_state, self.message):
             if new_state == "error" and self.app_state != "error":
                 self.log.log_event(f"ERROR: {message}")
@@ -224,6 +239,49 @@ class AppController(QObject):
         if key == "sim_disconnected":
             self.apply_sim_failures()
 
+    # -- freeze ------------------------------------------------------------------------------
+    def set_frozen(self, frozen):
+        """Freeze stops every motor where it is and blocks all motor commands (jogs, typed values, Home,
+        Center, Optimize Power) until Resume; the Control tab also pauses its graphs while frozen.
+        Not allowed while Center / Optimize Power is running (that would stall it half-way)."""
+        frozen = bool(frozen)
+        if frozen == self.frozen or (frozen and self.algorithm_running):
+            return False
+        self.frozen = frozen  # set before stopping, so no new command can slip in
+        if frozen:
+            self.stop_motors()
+            self.log.log_event("FREEZE (motors stopped and held, graphs paused)")
+        else:
+            self.log.log_event("RESUME (motors and graphs live)")
+        self.frozenChanged.emit(frozen)
+        self._update_state()
+        return True
+
+    def toggle_frozen(self):
+        return self.set_frozen(not self.frozen)
+
+    def stop_motors(self):
+        """Halt every motor where it is, and make that position the commanded one for each axis."""
+        for motor in self.motors:
+            if motor.is_connected:
+                try:
+                    motor.stop()
+                except Exception as exc:
+                    log.error("%s stop failed: %s", motor.name, exc)
+                    self.log.log_event(f"{motor.name.upper()} STOP FAILED: {exc}")
+        for axis, motor_number in enumerate(AXIS_MOTOR):
+            motor = self.motors[motor_number - 1]
+            if not motor.is_connected:
+                continue
+            try:
+                position = motor.poll_position()
+            except Exception as exc:
+                log.error("%s poll failed: %s", motor.name, exc)
+                continue
+            with self.state.lock:
+                self.state.actual[axis] = position
+                self.state.target[axis] = position
+
     # -- motor commands (safe to call from the GUI thread or the optimization thread) ---------
     def limit(self, axis):
         if is_linear(axis):
@@ -232,7 +290,10 @@ class AppController(QObject):
 
     def jog_axis(self, axis, delta, source="program"):
         """Move one axis by `delta` (um / uDeg) relative to where it was last commanded. The command is
-        NEVER sent to the motor if the ACTUAL position would pass the limit; a warning is raised instead."""
+        NEVER sent to the motor if the ACTUAL position would pass the limit; a warning is raised instead.
+        Nothing is sent while frozen."""
+        if self.frozen:
+            return False
         unit = AXIS_UNITS[axis]
         limit = self.limit(axis)
         with self.state.lock:
@@ -280,6 +341,8 @@ class AppController(QObject):
 
     def go_home(self):
         """Move all motors back to the most recent Home (or the zero position if Set Home was never used)."""
+        if self.frozen:
+            return
         self.log.log_event("HOME selected")
         with self.state.lock:
             deltas = [h - t for h, t in zip(self.state.home, self.state.target)]
@@ -295,7 +358,7 @@ class AppController(QObject):
         return self._run_algorithm("OPTIMIZE POWER", power_optimization.optimize_power, "Optimizing power...")
 
     def _run_algorithm(self, name, function, message):
-        if self.algorithm_running or self.app_state != "ready":
+        if self.algorithm_running or self.frozen or self.app_state != "ready":
             return False
         self.log.log_event(f"{name} selected")
         self.algorithm_running = True
@@ -328,6 +391,8 @@ class AppController(QObject):
 
     def request_exit(self):
         """Exit button / ESC. Before Begin it simply closes; afterwards it asks about saving."""
+        if self.exiting:
+            return
         if not self.session_active:
             self.quit_app(save=False)
             return
@@ -340,6 +405,9 @@ class AppController(QObject):
             self.quit_app(save=False)
 
     def quit_app(self, save):
+        if self.exiting:
+            return
+        self.exiting = True # must be set BEFORE quit(): quit() triggers closeEvent, which checks this flag
         self.shutdown(save)
         QApplication.quit()
 
@@ -432,15 +500,12 @@ class StatusBar(ScaledCanvas):
     """Project / date / time on the left, error text in the middle, Ready / Moving / Error on the right."""
 
     def __init__(self, controller):
-        super().__init__(ref_h=STATUS_H, y_offset=REF_STATUS_TOP, background=NAVY)
-        left = QFrame()
-        left.setStyleSheet(f"background: {TEAL};")
-        self.place(left, 0, REF_STATUS_TOP, 638, STATUS_H)
-        self.project = self.place(ElidedLabel("Project:", WHITE), 47, REF_STATUS_TOP, 190, STATUS_H, font_px=25, italic=True)
-        self.date = self.place(ElidedLabel("", WHITE), 241, REF_STATUS_TOP, 195, STATUS_H, font_px=25, italic=True)
-        self.time = self.place(ElidedLabel("", WHITE), 442, REF_STATUS_TOP, 190, STATUS_H, font_px=25, italic=True)
+        super().__init__(ref_h=STATUS_H, y_offset=REF_STATUS_TOP, background=TEAL)
+        self.date = self.place(ElidedLabel("", WHITE), 47, REF_STATUS_TOP, 195, STATUS_H, font_px=25, italic=True)
+        self.time = self.place(ElidedLabel("", WHITE), 247, REF_STATUS_TOP, 190, STATUS_H, font_px=25, italic=True)
+        self.project = self.place(ElidedLabel("Project:", WHITE), 462, REF_STATUS_TOP, 620, STATUS_H, font_px=25, italic=True)
         self.message = self.place(ElidedLabel("", WHITE, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
-                                  650, REF_STATUS_TOP, 934, STATUS_H, font_px=25, italic=True)
+                                  1090, REF_STATUS_TOP, 494, STATUS_H, font_px=25, italic=True)
         self.status_frame = QFrame()
         self.place(self.status_frame, 1590, REF_STATUS_TOP, 410, STATUS_H)
         self.status = self.place(QLabel("Ready"), 1590, REF_STATUS_TOP, 410, STATUS_H, font_px=25, italic=True)
@@ -554,10 +619,8 @@ class MainWindow(QWidget):
 
         add("Esc", self.controller.request_exit)
         add("Ctrl+Tab", lambda: self.cycle_tab(+1))
-        add("Ctrl+Shift+Tab", lambda: self.cycle_tab(-1))
-        add("Ctrl+Backtab", lambda: self.cycle_tab(-1))
         for sequence, name in (("Ctrl+9", "set_home"), ("Ctrl+0", "home"), ("Ctrl+1", "center"), ("Ctrl+2", "optimize"),
-                               ("Ctrl+Return", "save"), ("Ctrl+Enter", "save")):
+                               ("Ctrl+P", "freeze"), ("Ctrl+Return", "save"), ("Ctrl+Enter", "save")):
             add(sequence, lambda n=name: self._press_control_button(n))
 
     def _press_control_button(self, name):
@@ -571,6 +634,15 @@ class MainWindow(QWidget):
 
     def eventFilter(self, obj, event):
         kind = event.type()
+        # Qt reports Ctrl+Shift+Tab as Key_Backtab, which can't be bound reliably via QShortcut
+        if (kind in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress) and self.isActiveWindow()
+                and event.key() in (Qt.Key.Key_Backtab, Qt.Key.Key_Tab)
+                and event.modifiers() & Qt.KeyboardModifier.ControlModifier
+                and (event.key() == Qt.Key.Key_Backtab or event.modifiers() & Qt.KeyboardModifier.ShiftModifier)):
+            if kind == QEvent.Type.KeyPress and QApplication.activeModalWidget() is None:
+                self.cycle_tab(-1)
+            event.accept()
+            return True
         if kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and self.isActiveWindow():
             if QApplication.activeModalWidget() is None and self.current == "control":
                 pressed = kind == QEvent.Type.KeyPress
@@ -612,6 +684,9 @@ class MainWindow(QWidget):
         self.statusbar.setFixedHeight(round(inner_h * STATUS_H / 1125))
 
     def closeEvent(self, event):
+        if self.controller.exiting:
+            event.accept() # the exit / save logic already rn; let the window actually close
+            return
         event.ignore()  # every close request goes through the exit / save logic
         self.controller.request_exit()
 

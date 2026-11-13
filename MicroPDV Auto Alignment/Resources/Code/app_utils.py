@@ -10,6 +10,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
+from types import MappingProxyType
 
 from PyQt6.QtCore import QObject, QPointF, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette, QPen, QPixmap, QPolygonF, QTransform
@@ -39,7 +40,8 @@ GREY = "#C7C9C7"
 BLACK = "#000000"
 NAVY = "#012C52"  # background, live-tab outline, outlines of boxes and buttons ONLY
 
-FONT_FAMILIES = ["Segoe UI", "Arial", "Helvetica"]
+FONT_FAMILIES = ["Cambria"]
+
 
 # Reference layout: the PDF pages are 1440x810 pt, measured here on a 2000 x 1125 grid.
 REF_W, REF_H = 2000, 1125
@@ -94,8 +96,13 @@ def fmt_axis(axis, value):
 
 # ----------------------------------------------------------------------------------------------
 # Settings (settings.json + any number of named profiles next to it)
+#
+# settings.json always holds the ACTIVE settings and is overwritten on every change, so the defaults
+# live here in code (read-only) and are exposed as the built-in, unsaveable "Default" profile.
+# All *.json files in the Settings folder are per-machine and ignored by Git.
 # ----------------------------------------------------------------------------------------------
-DEFAULT_SETTINGS = {
+DEFAULT_PROFILE = "Default"
+DEFAULT_SETTINGS = MappingProxyType({
     "start_fullscreen": True,
     "log_folder": "Logs",
     "log_sample_rate_sps": 4,
@@ -112,9 +119,15 @@ DEFAULT_SETTINGS = {
     "sim_disconnected": "",
     "graph_window_s": 20,
     "graph_refresh_hz": 15,
+    "graph_show_position": True,  # False: only the power graph is shown (it then fills the graph panel)
+    "graph_show_legend": True,    # the keys that say which line is which axis
     "graph_show_grid": True,
     "placeholder_duration_s": 3.0,
-}
+})
+
+
+def is_default_profile(name):
+    return str(name).strip().casefold() == DEFAULT_PROFILE.casefold()
 
 
 class SettingsManager(QObject):
@@ -158,19 +171,29 @@ class SettingsManager(QObject):
             log.error("Could not write settings %s: %s", target, exc)
 
     def list_profiles(self):
-        return sorted(p.stem for p in SETTINGS_DIR.glob("*.json") if p.name != ACTIVE_SETTINGS_FILE.name)
+        saved = sorted(p.stem for p in SETTINGS_DIR.glob("*.json")
+                       if p.name != ACTIVE_SETTINGS_FILE.name and not is_default_profile(p.stem))
+        return [DEFAULT_PROFILE] + saved
 
     def save_profile(self, name):
+        """Save the current settings as a named profile. Returns the saved name, or None if not allowed."""
         name = re.sub(r'[\\/:*?"<>|]+', "-", name).strip()
-        if not name:
+        if not name or is_default_profile(name) or name.casefold() == ACTIVE_SETTINGS_FILE.stem.casefold():
             return None
         self.save(SETTINGS_DIR / f"{name}.json")
         self.profile_name = name
         return name
 
     def load_profile(self, name):
-        if not self._read(SETTINGS_DIR / f"{name}.json"):
-            return False
+        previous = self.values
+        if is_default_profile(name):
+            name = DEFAULT_PROFILE
+            self.values = dict(DEFAULT_SETTINGS)
+        else:
+            self.values = dict(DEFAULT_SETTINGS)  # keys missing from the profile fall back to the defaults
+            if not self._read(SETTINGS_DIR / f"{name}.json"):
+                self.values = previous
+                return False
         self.profile_name = name
         self.save()  # the loaded profile becomes the active settings.json
         self.profileLoaded.emit()
@@ -233,6 +256,11 @@ _NUMBER = re.compile(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?")
 def parse_number(text):
     match = _NUMBER.search(text.replace(",", ""))
     return float(match.group()) if match else None
+
+
+def safe_filename(text, fallback):
+    """`text` with the characters Windows / macOS do not allow in file names replaced by '-'."""
+    return re.sub(r'[\\/:*?"<>|]+', "-", text).strip() or fallback
 
 
 # ----------------------------------------------------------------------------------------------
@@ -319,21 +347,24 @@ class LogManager(QObject):
             return list(self._lines)
 
     # -- saving ----------------------------------------------------------------------------
-    def save(self, project, notes):
-        """Write the log into <log folder>/<Month Year>/<Project>_<MM-DD-YY_HHMM>.log and return its path."""
+    def save(self, project, operator, notes):
+        """Write the log into <log folder>/<Month Year>/<Project>_<Operator>_<MM-DD-YY_HHMM>.log and
+        return its path."""
         self.stop()
         start = self.start_time or datetime.now()
         folder = log_root(self.settings) / month_folder_name(datetime.now())
         folder.mkdir(parents=True, exist_ok=True)
-        safe = re.sub(r'[\\/:*?"<>|]+', "-", project).strip() or "Untitled Project"
-        path = folder / f"{safe}_{start.strftime('%m-%d-%y_%H%M')}.log"
+        stem = (f"{safe_filename(project, 'Untitled Project')}_{safe_filename(operator, 'Unknown Operator')}_"
+                f"{start.strftime('%m-%d-%y_%H%M')}")
+        path = folder / f"{stem}.log"
         counter = 2
         while path.exists():
-            path = folder / f"{safe}_{start.strftime('%m-%d-%y_%H%M')}_{counter}.log"
+            path = folder / f"{stem}_{counter}.log"
             counter += 1
         x, y, z, tip, tilt = self.state.display_values()
         header = [
             f"Project: {project}",
+            f"Operator: {operator}",
             f"Date: {fmt_date(start)}",
             f"Time: {fmt_time12(start)}",
             f"Start: {start.strftime('%Y-%m-%d %H:%M:%S')}",
@@ -383,11 +414,13 @@ def read_history(root, month):
             header, _ = read_log_file(path)
         except OSError:
             continue
+        operator = header.get("Operator")  # logs saved before the Operator box existed have none
+        fields = [header.get("Project", path.stem)] + ([operator] if operator else []) + [
+            header.get("Date", "?"), header.get("Time", "?"), f"Final POS: {header.get('Final POS', '?')}"]
         entries.append({
             "path": str(path),
             "start": header.get("Start", ""),
-            "text": f"{header.get('Project', path.stem)} | {header.get('Date', '?')} | "
-                    f"{header.get('Time', '?')} | Final POS: {header.get('Final POS', '?')}",
+            "text": " | ".join(fields),
         })
     entries.sort(key=lambda e: e["start"], reverse=True)
     return entries
@@ -622,6 +655,10 @@ class ToggleSwitch(QCheckBox):
     def apply_scale(self, s):
         self.setFixedSize(round(60 * s), round(30 * s))
 
+    def hitButton(self, pos):
+        """Make the WHOLE pill clickable, (Qt's default is only the tiny checkbox-indicator area on the left)."""
+        return self.rect().contains(pos)
+
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -777,3 +814,4 @@ class HistoryPanel(QFrame):
 
     def clear_selection(self):
         self.list.clearSelection()
+        

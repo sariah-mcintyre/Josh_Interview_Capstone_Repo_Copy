@@ -1,0 +1,2 @@
+- Explain git commands before running them.
+- Don't commit without my approval.

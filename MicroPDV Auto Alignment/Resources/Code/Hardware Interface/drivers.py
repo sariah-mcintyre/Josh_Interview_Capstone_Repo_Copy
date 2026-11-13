@@ -42,6 +42,11 @@ class SimMotorDriver(MotorDriverBase):
         with self._lock:
             self._target += distance
 
+    def stop(self):
+        # PLACEHOLDER: send the real controller's stop / halt command here.
+        with self._lock:
+            self._target = self._position
+
     def poll_position(self):
         now = time.perf_counter()
         with self._lock:
