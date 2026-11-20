@@ -1,0 +1,38 @@
+# UPDATE THE RIGHT-UP artifact here: https://docs.google.com/document/d/1kmRYza2wZ9itcPz727VhRgXTS_tdLoFJ95T8oEbI7eY/edit?tab=t.0
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+signal_to_probe = [
+    [0, -4],
+    [-20,-24.9],
+    [-15,-18.9],
+    [-10,-13.9],
+    [-5,-8.8],
+    [0,-3.7],
+    [0.2,-3.6],
+    [4.1,0.1],
+]
+
+x_values = [point[0] for point in signal_to_probe]
+y_values = [point[1] for point in signal_to_probe]
+average_offset = np.mean(np.array(y_values) - np.array(x_values))
+slope = np.polyfit(x_values, y_values, 1)[0]
+plt.plot(x_values, np.polyval(np.polyfit(x_values, y_values, 1), x_values), color='orange')
+
+ax = plt.gca()
+ax.scatter(x_values, y_values)
+ax.text(
+    0.98,
+    0.02,
+    f"LS Best fit Slope: {slope:.3f}\n"
+    f"Average dBm offset: {average_offset:.3f}",
+    transform=ax.transAxes,
+    ha="right",
+    va="bottom",
+    bbox={"facecolor": "white", "alpha": 0.8, "edgecolor": "gray"},
+)
+plt.title("Manual Alignment: Mirror without Objective")
+plt.xlabel("Signal Input (bDm)")
+plt.ylabel("Probe Signal (bDm)")
+plt.show()
