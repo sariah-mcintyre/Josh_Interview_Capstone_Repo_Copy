@@ -33,6 +33,6 @@ ax.text(
     bbox={"facecolor": "white", "alpha": 0.8, "edgecolor": "gray"},
 )
 plt.title("Manual Alignment: Mirror without Objective")
-plt.xlabel("Signal Input (bDm)")
-plt.ylabel("Probe Signal (bDm)")
+plt.xlabel("Signal Input (dBm)")
+plt.ylabel("Probe Signal (dBm)")
 plt.show()
