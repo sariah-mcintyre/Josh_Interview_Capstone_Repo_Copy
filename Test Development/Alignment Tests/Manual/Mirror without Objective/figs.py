@@ -3,7 +3,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-signal_to_probe = [
+title = 'Manual Alignment: Mirror without Objective' # test results WITHOUT the objective
+signal_to_probe = [ # test results WITHOUT the objective
     [0, -4],
     [-20,-24.9],
     [-15,-18.9],
@@ -14,8 +15,22 @@ signal_to_probe = [
     [4.1,0.1],
 ]
 
-x_values = [point[0] for point in signal_to_probe]
-y_values = [point[1] for point in signal_to_probe]
+title = 'Manual Alignment: Mirror with Objective' # test results WITH the objective
+signal_to_probe = [# test results WITH the objective
+    [0,-14.4],
+    [7.7,-6.7],
+    [5,-9.3],
+    [0,-14.3],
+    [-5,-19.3],
+    [-10,-24.3],
+    [-10,-24.4],
+    [-15,-28.9],
+    [-15,-28.8],
+    [-20,None],
+]
+
+x_values = [point[0] for point in signal_to_probe if point[1] is not None]
+y_values = [point[1] for point in signal_to_probe if point[1] is not None]
 average_offset = np.mean(np.array(y_values) - np.array(x_values))
 fit = np.polyfit(x_values, y_values, 1)
 slope = fit[0]
@@ -38,7 +53,7 @@ ax.text(
     va="bottom",
     bbox={"facecolor": "white", "alpha": 0.8, "edgecolor": "gray"},
 )
-plt.title("Manual Alignment: Mirror without Objective")
+plt.title(title)
 plt.xlabel("Signal Input (dBm)")
 plt.ylabel("Probe Signal (dBm)")
 plt.show()
