@@ -778,7 +778,9 @@ class ControlTab(ScaledCanvas):
         set_prop(self.position_frame, "greyed", locked)
 
     def on_show(self):
-        pass
+        # Switching tabs makes Qt put the keyboard focus in the Notes box, so the jog keys would be typed
+        # there. Take the focus back: the keys move the stages until a text box is clicked.
+        self.setFocus()
 
     def on_hide(self):
         self.stop_all_holds()

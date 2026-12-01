@@ -215,7 +215,7 @@ class AppState:
         self.lock = threading.RLock()
         self.actual = [0.0] * 5      # real motor positions (um / uDeg) - governs the limits
         self.target = [0.0] * 5      # where the motors were last commanded to go (actual coordinates)
-        self.home = [0.0] * 5        # actual position that currently counts as zero on the display
+        self.home = [0.0] * 5        # saved Home position: Set Home stores it, Home moves back to it
         self.motors_moving = False
         self.devices = {}            # device name -> connected (bool)
         self.power_mw = 0.0
@@ -223,8 +223,15 @@ class AppState:
         self.last_command_time = 0.0
 
     def display_values(self):
+        """The real positions [x, y, z, tip, tilt] shown on screen, graphed and logged (Set Home does not
+        change them)."""
         with self.lock:
-            return [a - h for a, h in zip(self.actual, self.home)]
+            return list(self.actual)
+
+    def log_values(self):
+        """The positions plus the power, read together: [x, y, z, tip, tilt, power]."""
+        with self.lock:
+            return list(self.actual) + [self.power_mw]
 
     def actual_values(self):
         with self.lock:
@@ -265,18 +272,30 @@ def safe_filename(text, fallback):
 
 # ----------------------------------------------------------------------------------------------
 # Test log (runs on its own LOGGING thread)
+#
+# Below HEADER_RULE a log is a CSV table - one row of column names, then one row per sample or
+# command - so that part can be exported to a .csv file as it is. The lines above the rule stay
+# "Key: value" metadata (the History lists read them).
 # ----------------------------------------------------------------------------------------------
 HEADER_RULE = "------------------"
+LOG_COLUMNS = "Time,X (um),Y (um),Z (um),Tip (uDeg),Tilt (uDeg),Power (mW),Input"
 
 
-def format_log_line(ts, values, text="—"):
-    x, y, z, tip, tilt = values
-    return (f"{fmt_stamp(ts)} | POS X={x:.3f} Y={y:.3f} Z={z:.3f} um | "
-            f"TIP={tip:.1f} TILT={tilt:.1f} uDeg | INPUT={text}")
+def csv_field(text):
+    """`text` as one CSV field: quoted only when it holds a comma, a quote or a line break."""
+    if "," in text or '"' in text or "\n" in text or "\r" in text:
+        return '"' + text.replace('"', '""') + '"'
+    return text
+
+
+def format_log_line(ts, values, text=""):
+    """One CSV row: time, X, Y, Z, tip, tilt, power and the input (empty for a periodic sample)."""
+    x, y, z, tip, tilt, power = values
+    return f"{fmt_stamp(ts)},{x:.3f},{y:.3f},{z:.3f},{tip:.1f},{tilt:.1f},{power:.6f},{csv_field(text)}"
 
 
 def logging_loop(manager):
-    """LOGGING THREAD: writes a position/orientation line at the sample rate, and a line (with the
+    """LOGGING THREAD: writes a row (position, orientation, power) at the sample rate, and a row (with the
     accurate time the command was made) every time something is put on the event queue."""
     next_sample = time.time()
     while not manager.stop_event.is_set():
@@ -288,7 +307,7 @@ def logging_loop(manager):
             pass
         now = time.time()
         if now >= next_sample:
-            manager.append_line(format_log_line(now, manager.state.display_values()))
+            manager.append_line(format_log_line(now, manager.state.log_values()))
             period = 1.0 / max(0.1, float(manager.settings.get("log_sample_rate_sps")))
             next_sample = max(next_sample + period, now + period / 2)
     while True:
@@ -321,6 +340,7 @@ class LogManager(QObject):
         self.start_time = datetime.now()
         self.stop_event.clear()
         self.active = True
+        self.append_line(LOG_COLUMNS)  # first row of the CSV table: the column names
         self._thread = threading.Thread(target=logging_loop, args=(self,), name="LoggingThread", daemon=True)
         self._thread.start()
 
@@ -333,9 +353,9 @@ class LogManager(QObject):
 
     # -- writing ---------------------------------------------------------------------------
     def log_event(self, text):
-        """Call at the exact moment a command is made; the timestamp and position are captured NOW."""
+        """Call at the exact moment a command is made; the timestamp, position and power are captured NOW."""
         if self.active:
-            self.events.put((time.time(), self.state.display_values(), text))
+            self.events.put((time.time(), self.state.log_values(), text))
 
     def append_line(self, line):
         with self._lines_lock:

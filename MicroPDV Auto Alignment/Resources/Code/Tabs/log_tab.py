@@ -1,53 +1,223 @@
-"""Log tab: history of saved tests (with month drop-down) and a live / historical log viewer."""
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont
-from PyQt6.QtWidgets import QFrame, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout
+"""Log tab: history of saved tests (with month drop-down) and a live / historical log viewer.
 
-from app_utils import (BLACK, FONT_FAMILIES, HEADER_RULE, HistoryPanel, ImageLabel, ScaledCanvas, load_pixmap,
-                       read_log_file, set_prop)
+The viewer shows the log as a table - one column per field, one row per entry, rows with a command or
+event tinted - while the log file itself stays plain CSV (see app_utils.py).
+Kept cheap: the table only parses the rows it actually draws and paints its cells directly (Qt's general
+cell painter takes about twice as long), new live rows are added in batches (at most every BATCH_MS, the
+log's default sample period), and the live table keeps filling while a saved log is open, so going back to
+the current log is instant.
+"""
+import csv
+import re
+
+from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt, QTimer
+from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics
+from PyQt6.QtWidgets import (QAbstractItemView, QFrame, QHeaderView, QLabel, QPushButton, QStyle,
+                             QStyledItemDelegate, QTableView, QVBoxLayout)
+
+from app_utils import (BLACK, CYAN, FONT_FAMILIES, GREY, LIGHT_BLUE, LOG_COLUMNS, NAVY, WHITE, HistoryPanel,
+                       ImageLabel, ScaledCanvas, load_pixmap, read_log_file, set_prop)
+
+COLUMNS = LOG_COLUMNS.split(",")  # Time, X (um), Y (um), Z (um), Tip (uDeg), Tilt (uDeg), Power (mW), Input
+INPUT = len(COLUMNS) - 1
+# The widest value each column must fit; the Input column gets the rest of the width.
+WIDEST = ("2026-12-31 23:59:59.999", "-4000.000", "-4000.000", "-4000.000", "-10000000.0", "-10000000.0",
+          "00.000000")
+BATCH_MS = 250
+# Lines written before the logs became CSV: "<time> | POS X=.. Y=.. Z=.. um | TIP=.. TILT=.. uDeg | INPUT=.."
+OLD_LINE = re.compile(r"(\S+ \S+) \| POS X=(\S+) Y=(\S+) Z=(\S+) um \| TIP=(\S+) TILT=(\S+) uDeg \| INPUT=(.*)")
+ALIGN_TEXT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+ALIGN_NUMBER = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+TABLE_STYLE = f"""
+    QTableView {{ background: {WHITE}; color: {BLACK}; border: none; gridline-color: {GREY};
+        selection-background-color: {CYAN}; selection-color: {BLACK}; }}
+    QHeaderView::section {{ background: {GREY}; color: {BLACK}; border: none; border-right: 1px solid {WHITE};
+        border-bottom: 2px solid {NAVY}; padding: 0px 4px; }}
+"""
+
+
+def parse_row(line):
+    """One log line as the table's fields: CSV rows, the older ' | ' lines, or anything else as text."""
+    if " | POS " in line:
+        old = OLD_LINE.fullmatch(line)
+        if old:
+            t, x, y, z, tip, tilt, text = old.groups()
+            return [t, x, y, z, tip, tilt, "", "" if text == "—" else text]
+    row = next(csv.reader([line]), [])
+    return row if len(row) == len(COLUMNS) else [""] * INPUT + [line]
+
+
+class LogTableModel(QAbstractTableModel):
+    """The rows of one log. Keeps the raw lines; a row is parsed the first time it is drawn."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._lines = []
+        self._rows = {}  # row number -> parsed fields, for the rows that have been drawn
+        self._event_brush = QBrush(QColor(LIGHT_BLUE))
+
+    @staticmethod
+    def _keep(lines):
+        return [line for line in lines if line and line != LOG_COLUMNS]  # the names are the table header
+
+    def set_lines(self, lines):
+        self.beginResetModel()
+        self._lines = self._keep(lines)
+        self._rows = {}
+        self.endResetModel()
+
+    def append_lines(self, lines):
+        lines = self._keep(lines)
+        if lines:
+            first = len(self._lines)
+            self.beginInsertRows(QModelIndex(), first, first + len(lines) - 1)
+            self._lines.extend(lines)
+            self.endInsertRows()
+
+    def row_fields(self, i):
+        row = self._rows.get(i)
+        if row is None:
+            row = self._rows[i] = parse_row(self._lines[i])
+        return row
+
+    # -- QAbstractTableModel -------------------------------------------------------------------
+    def rowCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self._lines)
+
+    def columnCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(COLUMNS)
+
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        # (the cells are drawn by LogCellDelegate; this serves tooltips, copying and accessibility)
+        if role == Qt.ItemDataRole.DisplayRole:
+            return self.row_fields(index.row())[index.column()]
+        if role == Qt.ItemDataRole.BackgroundRole:  # rows where something happened stand out
+            return self._event_brush if self.row_fields(index.row())[INPUT] else None
+        if role == Qt.ItemDataRole.TextAlignmentRole:
+            return ALIGN_NUMBER if 0 < index.column() < INPUT else ALIGN_TEXT
+        if role == Qt.ItemDataRole.ToolTipRole and index.column() == INPUT:
+            return self.row_fields(index.row())[INPUT] or None  # the whole text when the cell cuts it short
+        return None
+
+    def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
+        if role == Qt.ItemDataRole.DisplayRole and orientation == Qt.Orientation.Horizontal:
+            return COLUMNS[section]
+        return None
+
+
+class LogCellDelegate(QStyledItemDelegate):
+    """Paints a log cell directly: tint for command / event rows, cyan when selected, numbers right-aligned,
+    long Input text cut short with '...'."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._event = QColor(LIGHT_BLUE)
+        self._selected = QColor(CYAN)
+        self._text = QColor(BLACK)
+        self._metrics = None
+        self._pad = 6
+
+    def set_font(self, font, pad):
+        self._metrics = QFontMetrics(font)
+        self._pad = pad
+
+    def paint(self, painter, option, index):
+        fields = index.model().row_fields(index.row())
+        rect = option.rect
+        if option.state & QStyle.StateFlag.State_Selected:
+            painter.fillRect(rect, self._selected)
+        elif fields[INPUT]:
+            painter.fillRect(rect, self._event)
+        column = index.column()
+        text = fields[column]
+        if text:
+            box = rect.adjusted(self._pad, 0, -self._pad, 0)
+            if column == INPUT:
+                metrics = self._metrics or QFontMetrics(option.font)
+                text = metrics.elidedText(text, Qt.TextElideMode.ElideRight, box.width())
+            # The view's font is the one the columns were sized with; the style sheet can leave the
+            # viewport (whose font the painter starts with) on an older size.
+            painter.setFont(option.font)
+            painter.setPen(self._text)
+            painter.drawText(box, ALIGN_NUMBER if 0 < column < INPUT else ALIGN_TEXT, text)
 
 
 class LogView(QFrame):
-    """White log display. The 'Project: ...' title is pinned and never scrolls away."""
+    """White log display: a pinned 'Project: ...  Operator: ...' title above a table of the log rows."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("box")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(6, 8, 6, 6)
-        layout.setSpacing(0)
+        layout.setSpacing(6)
         self.header = QLabel()
         self.header.setStyleSheet(f"color: {BLACK}; background: transparent;")
-        self.text = QPlainTextEdit()
-        self.text.setReadOnly(True)
-        self.text.setStyleSheet("QPlainTextEdit { border: none; background: #FFFFFF; color: #000000; }")
-        self.text.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
-        self.text.setMaximumBlockCount(100_000)
+        self.table = QTableView()
+        self.table.setStyleSheet(TABLE_STYLE)
+        self.delegate = LogCellDelegate(self.table)
+        self.table.setItemDelegate(self.delegate)
+        rows = self.table.verticalHeader()
+        rows.hide()
+        rows.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)  # one row height: no measuring every row
+        columns = self.table.horizontalHeader()
+        columns.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        columns.setStretchLastSection(True)  # Input takes the rest of the width
+        columns.setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
+        columns.setHighlightSections(False)
+        columns.setSectionsClickable(False)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setTabKeyNavigation(False)  # Ctrl+Tab keeps switching tabs
+        self.table.setWordWrap(False)
+        self.table.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self.table.setCornerButtonEnabled(False)
+        self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._widths = []
         layout.addWidget(self.header)
-        layout.addWidget(self.text, 1)
+        layout.addWidget(self.table, 1)
         self.set_header("", "")
 
     def set_header(self, project, operator=None):
         """Pinned title. `operator` None (logs saved before the Operator box existed) leaves it out."""
-        title = f"Project:  {project}" + ("" if operator is None else f"          Operator:  {operator}")
-        self.header.setText(f"{title}\n{HEADER_RULE}")
+        self.header.setText(f"Project:  {project}" + ("" if operator is None else f"          Operator:  {operator}"))
 
-    def set_lines(self, lines):
-        self.text.setPlainText("\n".join(lines))
-        bar = self.text.verticalScrollBar()
-        bar.setValue(bar.maximum())
+    def show_model(self, model):
+        """Show one log (the live one or a saved one) with its newest rows in view."""
+        if self.table.model() is not model:
+            old = self.table.selectionModel()
+            self.table.setModel(model)
+            if old is not None:
+                old.deleteLater()  # a view does not delete the selection model it replaces
+            self._apply_widths()  # a new model resets the column widths
+        self.table.scrollToBottom()
 
-    def append_line(self, line):
-        self.text.appendPlainText(line)
+    def _apply_widths(self):
+        for column, width in enumerate(self._widths):
+            self.table.setColumnWidth(column, width)
 
     def apply_scale(self, s):
-        font = QFont()
-        font.setFamilies(FONT_FAMILIES)
-        font.setBold(True)
-        font.setPixelSize(max(7, round(20 * s)))
-        self.header.setFont(font)
-        font.setPixelSize(max(7, round(19.5 * s)))
-        self.text.setFont(font)
+        title = QFont()
+        title.setFamilies(FONT_FAMILIES)
+        title.setBold(True)
+        title.setPixelSize(max(7, round(20 * s)))
+        self.header.setFont(title)
+        cells = QFont(title)
+        cells.setBold(False)
+        cells.setPixelSize(max(7, round(17 * s)))
+        names = QFont(cells)
+        names.setBold(True)
+        self.table.setFont(cells)
+        self.table.horizontalHeader().setFont(names)
+        self.delegate.set_font(cells, max(2, round(6 * s)))
+        cell_metrics, name_metrics = QFontMetrics(cells), QFontMetrics(names)
+        pad = round(20 * s)
+        self._widths = [max(cell_metrics.horizontalAdvance(value), name_metrics.horizontalAdvance(name)) + pad
+                        for name, value in zip(COLUMNS, WIDEST)]
+        self._apply_widths()
+        self.table.verticalHeader().setDefaultSectionSize(cell_metrics.height() + round(10 * s))
+        self.table.horizontalHeader().setFixedHeight(name_metrics.height() + round(14 * s))
 
 
 class LogTab(ScaledCanvas):
@@ -74,6 +244,17 @@ class LogTab(ScaledCanvas):
         self.view = LogView()
         self.place(self.view, 683, 243, 1301, 812)
 
+        # The live table fills from the log as it is written, even while a saved log is being shown.
+        self.live_model = LogTableModel(self)
+        self.saved_model = LogTableModel(self)
+        self.live_model.append_lines(controller.log.lines())
+        self._pending = []
+        self._flush_timer = QTimer(self)
+        self._flush_timer.setSingleShot(True)
+        self._flush_timer.timeout.connect(self._flush)
+        self._follow = True  # keep the newest live row in view until the viewer scrolls up to read
+        self.view.table.verticalScrollBar().valueChanged.connect(self._scrolled)
+
         controller.log.lineAdded.connect(self._on_line)
         controller.projectNameChanged.connect(self._on_names)
         controller.operatorChanged.connect(self._on_names)
@@ -81,8 +262,19 @@ class LogTab(ScaledCanvas):
 
     # -- slots (bound methods, so cross-thread signals are delivered on the GUI thread) -------
     def _on_line(self, line):
+        self._pending.append(line)
+        if not self._flush_timer.isActive():
+            self._flush_timer.start(BATCH_MS)
+
+    def _flush(self):
+        lines, self._pending = self._pending, []
+        self.live_model.append_lines(lines)
+        if self.live and self._follow:
+            self.view.table.scrollToBottom()
+
+    def _scrolled(self, value):
         if self.live:
-            self.view.append_line(line)
+            self._follow = value >= self.view.table.verticalScrollBar().maximum()
 
     def _on_names(self, _name):
         if self.live:
@@ -93,14 +285,18 @@ class LogTab(ScaledCanvas):
         set_prop(self.current_button, "cyan", True)
         self.history.clear_selection()
         self.view.set_header(self.controller.project_name, self.controller.operator_name)
-        self.view.set_lines(self.controller.log.lines())
+        self._follow = True
+        self.view.show_model(self.live_model)
 
     def show_saved_log(self, path):
         self.live = False
         set_prop(self.current_button, "cyan", False)
         header, body = read_log_file(path)
         self.view.set_header(header.get("Project", ""), header.get("Operator"))
-        self.view.set_lines(body)
+        self.saved_model.set_lines(body)
+        self.view.show_model(self.saved_model)
 
     def on_show(self):
         self.history.refresh()
+        if self.live and self._follow:
+            self.view.table.scrollToBottom()
