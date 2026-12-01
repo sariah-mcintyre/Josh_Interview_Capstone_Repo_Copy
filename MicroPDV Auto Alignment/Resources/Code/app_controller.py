@@ -298,6 +298,7 @@ class AppController(QObject):
         limit = self.limit(axis)
         with self.state.lock:
             new_target = self.state.target[axis] + delta
+            home = self.state.home[axis]
             allowed = abs(new_target) <= limit + 1e-9
             if allowed:
                 self.state.target[axis] = new_target
@@ -305,8 +306,8 @@ class AppController(QObject):
             limit_text = (f"{limit / UM_PER_MM:g} mm" if is_linear(axis) else f"{limit / UDEG_PER_DEG:g} deg")
             self.log.log_event(f"BLOCKED {AXES[axis]} {delta:+.3f} {unit} [{source}] - would pass the +/-{limit_text} limit")
             self.limitWarning.emit(
-                f"{AXES[axis]} cannot move to {new_target:.2f} {unit}.\n\n"
-                f"That would pass the +/-{limit_text} limit.\n"
+                f"{AXES[axis]} cannot move to {new_target - home:.2f} {unit}.\n\n"
+                f"That would pass the +/-{limit_text} limit (actual position {new_target:.2f} {unit}).\n"
                 f"The command was not sent and {AXES[axis]} is unchanged.")
             return False
         motor_number = AXIS_MOTOR[axis]
@@ -322,20 +323,21 @@ class AppController(QObject):
         return True
 
     def set_axis_display(self, axis, value):
-        """The user typed a new POS / orientation value: move there (values are real positions)."""
+        """The user typed a new POS / orientation value: move there (display values are relative to Home)."""
         with self.state.lock:
-            delta = value - self.state.target[axis]
+            delta = value + self.state.home[axis] - self.state.target[axis]
         if abs(delta) < 1e-9:
             return True
         return self.jog_axis(axis, delta, "typed value")
 
     def set_home(self):
-        """Save where the stages are now as Home (it starts at 0, 0, 0, 0, 0). Nothing moves and the
-        position read-outs do not change; Home moves the stages back here later."""
+        """Set Home does NOT move any motor: it only makes the display values zero here."""
         with self.state.lock:
             actual = list(self.state.actual)
+        self.log.log_event("SET HOME (display zeroed at actual " + " ".join(
+            f"{a}={v:.3f}" for a, v in zip(AXES, actual)) + ")")
+        with self.state.lock:
             self.state.home = actual
-        self.log.log_event("SET HOME (saved " + " ".join(f"{a}={v:.3f}" for a, v in zip(AXES, actual)) + ")")
 
     def go_home(self):
         """Move all motors back to the most recent Home (or the zero position if Set Home was never used)."""

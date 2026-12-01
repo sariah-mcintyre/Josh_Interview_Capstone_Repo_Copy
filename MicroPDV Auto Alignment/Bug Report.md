@@ -7,7 +7,6 @@ Bugs:
 - Settings.json saves active settings. So defaults are never securely stored [FIXED]
 - Toggles sliders in the settings window need to be clicked in a small area in order to switch on/off. (ie. the "Start in full screen" option) [FIXED]
 - GUI lags, badly once a third graph is added [FIXED] [The graphs were the cause, not the freeze: drawing them took over half of the GUI thread even with two graphs. Redrawn more efficiently: with all three graphs the GUI thread is now ~25% busy (was 55% with two graphs), ~17% with the power graph only, ~4% while frozen]
-- Set as home button just moves the stages to 0,0,0,0,0 and doesn't sett the new position to zero. [FIXED]
 
 Functional Suggestions:
 - ⚠️LANL requested: we need to add a third graph for history of PDV power measurements. This will require some more delicate styling. Add a toggle option in the setting tab to display all three graphs or only the power graph. [FIXED] [Logos shrunk to a strip above the graphs; power graph on top, then position and orientation. Settings > Graph > "Show position / orientation graphs": off = the power graph alone fills the panel]

@@ -215,7 +215,7 @@ class AppState:
         self.lock = threading.RLock()
         self.actual = [0.0] * 5      # real motor positions (um / uDeg) - governs the limits
         self.target = [0.0] * 5      # where the motors were last commanded to go (actual coordinates)
-        self.home = [0.0] * 5        # saved Home position: Set Home stores it, Home moves back to it
+        self.home = [0.0] * 5        # actual position that currently counts as zero on the display
         self.motors_moving = False
         self.devices = {}            # device name -> connected (bool)
         self.power_mw = 0.0
@@ -223,15 +223,13 @@ class AppState:
         self.last_command_time = 0.0
 
     def display_values(self):
-        """The real positions [x, y, z, tip, tilt] shown on screen, graphed and logged (Set Home does not
-        change them)."""
         with self.lock:
-            return list(self.actual)
+            return [a - h for a, h in zip(self.actual, self.home)]
 
     def log_values(self):
-        """The positions plus the power, read together: [x, y, z, tip, tilt, power]."""
+        """Display values plus the power, read together: [x, y, z, tip, tilt, power]."""
         with self.lock:
-            return list(self.actual) + [self.power_mw]
+            return [a - h for a, h in zip(self.actual, self.home)] + [self.power_mw]
 
     def actual_values(self):
         with self.lock:
