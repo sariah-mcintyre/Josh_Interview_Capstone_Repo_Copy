@@ -98,6 +98,7 @@ class AppController(QObject):
         self.algorithm_running = False
         self.jog_hold_count = 0
         self.frozen = False  # Freeze: motors held where they are (no commands are sent), graphs paused
+        self.optimized_power_mw = None  # power reached by the last Optimize Power (None: not run yet)
         self.busy_message = ""
         self.app_state, self.message = "ready", ""
 
@@ -127,7 +128,8 @@ class AppController(QObject):
         self.stop_threads()
         if save and self.session_active:
             try:
-                self.log.save(self.display_project_name(), self.display_operator_name(), self.notes_text)
+                self.log.save(self.display_project_name(), self.display_operator_name(), self.notes_text,
+                              self.optimized_power_mw)
             except OSError as exc:
                 log.exception("Saving the log failed")
                 show_message(self.main_window, "Save Failed", f"The log could not be saved:\n{exc}")
@@ -370,7 +372,9 @@ class AppController(QObject):
 
     def _algorithm_worker(self, name, function):
         try:
-            function(self)
+            result = function(self)
+            if name == "OPTIMIZE POWER" and isinstance(result, (int, float)):
+                self.optimized_power_mw = float(result)  # optimize_power() returns the power it reached
         except Exception as exc:
             log.exception("%s failed", name)
             self.log.log_event(f"{name} FAILED: {exc}")
@@ -620,7 +624,8 @@ class MainWindow(QWidget):
         add("Esc", self.controller.request_exit)
         add("Ctrl+Tab", lambda: self.cycle_tab(+1))
         for sequence, name in (("Ctrl+9", "set_home"), ("Ctrl+0", "home"), ("Ctrl+1", "center"), ("Ctrl+2", "optimize"),
-                               ("Ctrl+P", "freeze"), ("Ctrl+Return", "save"), ("Ctrl+Enter", "save")):
+                               ("Ctrl+P", "freeze"), ("Ctrl+S", "screenshot"), ("Ctrl+Return", "save"),
+                               ("Ctrl+Enter", "save")):
             add(sequence, lambda n=name: self._press_control_button(n))
 
     def _press_control_button(self, name):

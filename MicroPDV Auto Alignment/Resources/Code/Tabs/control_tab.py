@@ -1,23 +1,27 @@
 """Control tab: camera feed, jog keys, live graphs (power, position, orientation), position / orientation
-read-outs, jog intervals, notes and the Set Home / Home / Center / Optimize Power / Freeze / Save and Run Test
-buttons.
+read-outs, jog intervals, notes and the Set Home / Home / Center / Optimize Power / Freeze / Screenshot /
+Save and Run Test buttons.
 
 Keyboard: Q W E / A S D jog X Y Z, Z / C jog tip, R / F jog tilt, - + change the linear jog interval,
 [ ] change the tip/tilt jog interval, Ctrl+9 Set Home, Ctrl+0 Home, Ctrl+1 Center, Ctrl+2 Optimize Power,
-Ctrl+P Freeze / Resume, Ctrl+Enter Save and Run Test. Press = one interval, hold = continuous,
-mouse wheel over a key = jog.
+Ctrl+P Freeze / Resume, Ctrl+S Screenshot, Ctrl+Enter Save and Run Test. Press = one interval,
+hold = continuous, mouse wheel over a key = jog.
 """
+import threading
 import time
+from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import pyqtgraph as pg
 from PyQt6.QtCore import QTimer, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QFontMetrics, QImage, QPixmap
-from PyQt6.QtWidgets import QFrame, QGraphicsItem, QLabel, QPushButton
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QPixmap
+from PyQt6.QtWidgets import QFrame, QGraphicsItem, QLabel, QMessageBox, QPushButton
 
 from app_utils import (BLACK, BROWN, FONT_FAMILIES, GREEN, NAVY, NUM_MOTORS, RED, TEAL, WHITE, ImageLabel,
-                       NotesEdit, ScaledCanvas, ValueEdit, arrow_pixmaps, fmt_axis, is_linear, load_pixmap,
-                       make_label, parse_number, set_prop, step_interval)
+                       NotesEdit, ScaledCanvas, ValueEdit, arrow_pixmaps, fmt_axis, fmt_date, fmt_optimized,
+                       fmt_power, fmt_time12, is_linear, load_pixmap, make_label, parse_number, screenshot_path,
+                       set_prop, show_message, step_interval)
 
 K = Qt.Key
 # letter -> (x, y, Qt key, axis index, sign). Axis index: 0 X, 1 Y, 2 Z, 3 Tip, 4 Tilt
@@ -39,6 +43,33 @@ FREEZE_TEXT, RESUME_TEXT = "Freeze (Ctrl P)", "Resume (Ctrl P)"
 
 def fmt_interval(value):
     return f"{value:.1f}" if float(value).is_integer() else f"{value:g}"
+
+
+def metadata_screenshot(page, lines, fields):
+    """`page` (a grabbed QPixmap) with a white strip underneath that spells out `lines`; `fields` are also
+    stored as text inside the PNG file, so the details stay with the picture either way."""
+    page.setDevicePixelRatio(1.0)  # draw it 1:1, in device pixels (sharp on Retina screens)
+    width, height = page.width(), page.height()
+    font = QFont()
+    font.setFamilies(FONT_FAMILIES)
+    font.setPixelSize(max(12, round(width / 95)))
+    metrics = QFontMetrics(font)
+    pad = metrics.height() // 2
+    image = QImage(width, height + 2 * pad + metrics.height() * len(lines), QImage.Format.Format_RGB32)
+    image.fill(QColor(WHITE))
+    painter = QPainter(image)
+    painter.drawPixmap(0, 0, page)
+    painter.setPen(QPen(QColor(NAVY), max(2, pad // 3)))
+    painter.drawLine(0, height, width, height)
+    painter.setFont(font)
+    painter.setPen(QColor(BLACK))
+    for i, line in enumerate(lines):
+        text = metrics.elidedText(line, Qt.TextElideMode.ElideRight, width - 2 * pad)
+        painter.drawText(pad, height + pad + i * metrics.height() + metrics.ascent(), text)
+    painter.end()
+    for key, value in fields.items():
+        image.setText(key, value)
+    return image
 
 
 class KeyButton(QPushButton):
@@ -383,6 +414,8 @@ class GraphPanel(QFrame):
 
 
 class ControlTab(ScaledCanvas):
+    screenshotDone = pyqtSignal(str, bool)  # path, saved - sent by the thread that writes the file
+
     def __init__(self, controller):
         super().__init__()
         self.controller = controller
@@ -405,6 +438,7 @@ class ControlTab(ScaledCanvas):
         controller.limitWarning.connect(self.stop_all_holds)
         controller.sessionStarted.connect(self.reset_graph)
         controller.frozenChanged.connect(self._frozen_changed)
+        self.screenshotDone.connect(self._screenshot_done)
 
         self.refresh_timer = QTimer(self)
         self.refresh_timer.timeout.connect(self.refresh_readouts)
@@ -541,6 +575,7 @@ class ControlTab(ScaledCanvas):
             # just below the jog intervals, between the XYZ picture and the device list (it ends before
             # "Motor 1: Disconnected" starts, even at the smallest window size)
             ("freeze", FREEZE_TEXT, 1240, 634, 260, 47, 24, False, self.controller.toggle_frozen),
+            ("screenshot", "Screenshot (Ctrl S)", 1240, 693, 260, 47, 24, False, self.save_screenshot),
         ]
         self.buttons = {}
         for name, text, x, y, w, h, font_px, primary, handler in specs:
@@ -554,6 +589,8 @@ class ControlTab(ScaledCanvas):
             self.place(button, x, y, w, h, font_px=font_px, bold=True)
             self.buttons[name] = button
         self.buttons["freeze"].setToolTip("Stop the motors where they are and pause the graphs (Ctrl P)")
+        self.buttons["screenshot"].setToolTip("Save this page as a picture with the test details written under it "
+                                              "(Ctrl S)")
 
     # ==========================================================================================
     # Jogging
@@ -749,6 +786,67 @@ class ControlTab(ScaledCanvas):
             if self.isVisible():
                 self.graph.redraw()  # catch up at once with the samples taken while frozen
         self.apply_state(self.app_state)
+
+    # ==========================================================================================
+    # Screenshot
+    # ==========================================================================================
+    def save_screenshot(self):
+        """Save this page as a PNG with the test's details written in a strip underneath (and also stored as
+        text fields inside the file), in <log folder>/<Month Year>/Screenshots."""
+        controller = self.controller
+        if self.isVisible() and not controller.frozen:
+            self.graph.redraw()  # the newest samples in the picture
+        now = datetime.now()
+        project, operator = controller.display_project_name(), controller.display_operator_name()
+        notes = controller.notes_text.replace("\r", "").strip()
+        x, y, z, tip, tilt, power = self.state.log_values()
+        clock = fmt_time12(now, seconds=True)
+        optimized = fmt_optimized(controller.optimized_power_mw)
+        lines = [
+            (f"Project:  {project}          Operator:  {operator}          Date:  {fmt_date(now)}          "
+             f"Time:  {clock}"),
+            (f"Power:  {fmt_power(power)}          Optimized Power:  {optimized}          Position (um):  "
+             f"X = {x:.3f}    Y = {y:.3f}    Z = {z:.3f}          Tip / Tilt (uDeg):  {tip:.1f} / {tilt:.1f}"),
+            "Notes:  " + (notes.replace("\n", "  /  ") or "-"),
+        ]
+        fields = {
+            "Title": f"MicroPDV Auto Alignment - {project}", "Author": operator,
+            "Description": "\n".join(lines[:2] + [f"Notes: {notes}"]),
+            "Creation Time": now.strftime("%Y-%m-%d %H:%M:%S"), "Software": "MicroPDV Auto Alignment",
+            "Project": project, "Operator": operator, "Date": fmt_date(now), "Time": clock,
+            "Power (mW)": f"{power:.4f}", "Optimized Power": optimized,
+            "X (um)": f"{x:.3f}", "Y (um)": f"{y:.3f}", "Z (um)": f"{z:.3f}", "Tip (uDeg)": f"{tip:.1f}",
+            "Tilt (uDeg)": f"{tilt:.1f}", "Notes": notes,
+        }
+        image = metadata_screenshot(self.grab(), lines, fields)
+        try:
+            path = screenshot_path(self.settings, project, operator, now)
+        except OSError:
+            show_message(self, "Screenshot Failed", "The screenshot could not be saved.\n"
+                         "Check the log folder in Settings.")
+            return
+        controller.log_event(f"SCREENSHOT taken ({path.name})")
+        # Encoding a Retina-size PNG takes ~0.25 s, so it runs on its own thread (Qt lets go of Python's lock
+        # while it encodes): the jog keys and graphs keep running. One at a time - each needs its own name.
+        self.buttons["screenshot"].setEnabled(False)
+        threading.Thread(target=self._write_screenshot, args=(image, str(path)), name="ScreenshotThread").start()
+
+    def _write_screenshot(self, image, path):
+        """SCREENSHOT THREAD: write the PNG, then tell the GUI thread."""
+        saved = image.save(path, "PNG")
+        try:
+            self.screenshotDone.emit(path, saved)
+        except RuntimeError:  # the window is already gone (the program is closing)
+            pass
+
+    def _screenshot_done(self, path, saved):
+        self.buttons["screenshot"].setEnabled(True)
+        if saved:
+            show_message(self, "Screenshot Saved", f"The Control page and the test details were saved to:\n{path}",
+                         icon=QMessageBox.Icon.Information)
+        else:
+            self.controller.log_event(f"SCREENSHOT FAILED ({Path(path).name})")
+            show_message(self, "Screenshot Failed", f"The screenshot could not be saved to:\n{path}")
 
     def on_rescale(self):
         for edit in (*self.axis_edits, self.linear_box, self.angular_box):

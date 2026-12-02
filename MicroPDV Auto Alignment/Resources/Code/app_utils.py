@@ -14,8 +14,8 @@ from types import MappingProxyType
 
 from PyQt6.QtCore import QObject, QPointF, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette, QPen, QPixmap, QPolygonF, QTransform
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QFrame, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                             QMessageBox, QPlainTextEdit, QVBoxLayout, QHBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFrame, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+                             QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QHBoxLayout, QWidget)
 
 # ----------------------------------------------------------------------------------------------
 # Paths
@@ -72,8 +72,9 @@ def fmt_date(dt):
     return dt.strftime("%m-%d-%y")
 
 
-def fmt_time12(dt):
-    return f"{dt.hour % 12 or 12}:{dt.minute:02d} {'AM' if dt.hour < 12 else 'PM'}"
+def fmt_time12(dt, seconds=False):
+    sec = f":{dt.second:02d}" if seconds else ""
+    return f"{dt.hour % 12 or 12}:{dt.minute:02d}{sec} {'AM' if dt.hour < 12 else 'PM'}"
 
 
 def fmt_stamp(ts):
@@ -92,6 +93,21 @@ def interruptible_sleep(seconds, stop_event):
 
 def fmt_axis(axis, value):
     return f"{value:.2f}" if is_linear(axis) else f"{value:.1f}"
+
+
+def fmt_pos_summary(values):
+    """Position and orientation the way the log header writes them: (X, Y, Z) (Tip, Tilt)."""
+    x, y, z, tip, tilt = values[:5]
+    return f"({x:.2f}, {y:.2f}, {z:.2f}) ({tip:.0f}, {tilt:.0f})"
+
+
+def fmt_power(power_mw):
+    return f"{power_mw:.4f} mW"
+
+
+def fmt_optimized(power_mw):
+    """The last Optimize Power result, or 'not run'."""
+    return "not run" if power_mw is None else fmt_power(power_mw)
 
 
 # ----------------------------------------------------------------------------------------------
@@ -123,6 +139,8 @@ DEFAULT_SETTINGS = MappingProxyType({
     "graph_show_legend": True,    # the keys that say which line is which axis
     "graph_show_grid": True,
     "placeholder_duration_s": 3.0,
+    # what each History line shows (History > Edit View); keys of HISTORY_FIELDS, always shown in that order
+    "history_fields": ("Project", "Operator", "Date", "Time", "Final Power", "Optimized Power", "Final POS"),
 })
 
 
@@ -365,9 +383,9 @@ class LogManager(QObject):
             return list(self._lines)
 
     # -- saving ----------------------------------------------------------------------------
-    def save(self, project, operator, notes):
+    def save(self, project, operator, notes, optimized_power_mw=None):
         """Write the log into <log folder>/<Month Year>/<Project>_<Operator>_<MM-DD-YY_HHMM>.log and
-        return its path."""
+        return its path. `optimized_power_mw` is the last Optimize Power result (None: not run)."""
         self.stop()
         start = self.start_time or datetime.now()
         folder = log_root(self.settings) / month_folder_name(datetime.now())
@@ -379,20 +397,34 @@ class LogManager(QObject):
         while path.exists():
             path = folder / f"{stem}_{counter}.log"
             counter += 1
-        x, y, z, tip, tilt = self.state.display_values()
+        values = self.state.log_values()  # positions and power, read together
         header = [
             f"Project: {project}",
             f"Operator: {operator}",
             f"Date: {fmt_date(start)}",
             f"Time: {fmt_time12(start)}",
             f"Start: {start.strftime('%Y-%m-%d %H:%M:%S')}",
+            f"Final Power: {fmt_power(values[5])}",
+            f"Optimized Power: {fmt_optimized(optimized_power_mw)}",
+            f"Final POS: {fmt_pos_summary(values)}",
             "Notes: " + notes.replace("\r", "").replace("\n", "\\n"),
-            f"Final POS: ({x:.2f}, {y:.2f}, {z:.2f}) ({tip:.0f}, {tilt:.0f})",
             HEADER_RULE,
         ]
         path.write_text("\n".join(header + self.lines()) + "\n", encoding="utf-8")
         log.info("Saved test log %s", path)
         return path
+
+
+def screenshot_path(settings, project, operator, when):
+    """A new file <log folder>/<Month Year>/Screenshots/<Project>_<Operator>_<MM-DD-YY_HHMMSS>.png."""
+    folder = log_root(settings) / month_folder_name(when) / "Screenshots"
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = (f"{safe_filename(project, 'Untitled Project')}_{safe_filename(operator, 'Unknown Operator')}_"
+            f"{when.strftime('%m-%d-%y_%H%M%S')}")
+    path, counter = folder / f"{stem}.png", 2
+    while path.exists():
+        path, counter = folder / f"{stem}_{counter}.png", counter + 1
+    return path
 
 
 def read_log_file(path):
@@ -423,25 +455,63 @@ def list_months(root):
     return sorted(months, key=lambda m: datetime.strptime(m, "%B %Y"), reverse=True)
 
 
+def read_log_header(path):
+    """The 'Key: value' lines above the dotted rule of a saved log. Stops at the rule: logs can be long."""
+    header = {}
+    with open(path, encoding="utf-8", errors="replace") as file:
+        for line in file:
+            if line.startswith("-----"):
+                break
+            key, _, value = line.rstrip("\r\n").partition(":")
+            header[key.strip()] = value.strip()
+    return header
+
+
 def read_history(root, month):
-    """History entries (newest first) for one month folder."""
+    """History entries (newest first) for one month folder: each saved log's path and header."""
     entries = []
     folder = root / month
     for path in folder.glob("*.log") if folder.is_dir() else []:
         try:
-            header, _ = read_log_file(path)
+            header = read_log_header(path)
         except OSError:
             continue
-        operator = header.get("Operator")  # logs saved before the Operator box existed have none
-        fields = [header.get("Project", path.stem)] + ([operator] if operator else []) + [
-            header.get("Date", "?"), header.get("Time", "?"), f"Final POS: {header.get('Final POS', '?')}"]
-        entries.append({
-            "path": str(path),
-            "start": header.get("Start", ""),
-            "text": " | ".join(fields),
-        })
+        entries.append({"path": str(path), "start": header.get("Start", ""), "header": header})
     entries.sort(key=lambda e: e["start"], reverse=True)
     return entries
+
+
+# The metadata a History line can show, in the order it is shown (History > Edit View picks which).
+HISTORY_FIELDS = (
+    ("Project", "Project name"),
+    ("Operator", "Operator"),
+    ("Date", "Date"),
+    ("Time", "Time"),
+    ("Start", "Start (date and time to the second)"),
+    ("Final Power", "Final power"),
+    ("Optimized Power", "Optimized power"),
+    ("Final POS", "Final position"),
+    ("Notes", "Notes"),
+)
+LABELED_FIELDS = ("Start", "Final Power", "Optimized Power", "Final POS", "Notes")  # shown as 'Key: value'
+
+
+def history_text(header, fields, path):
+    """One History line: the chosen `fields` of a log `header`, in HISTORY_FIELDS order. Fields a log does not
+    have (logs saved before they existed) are skipped."""
+    parts = []
+    for key, _ in HISTORY_FIELDS:
+        value = header.get(key) or (Path(path).stem if key == "Project" else "")
+        if key in fields and value:
+            value = value.replace("\\n", " / ")  # (notes keep their line breaks as \n)
+            parts.append(f"{key}: {value}" if key in LABELED_FIELDS else value)
+    return " | ".join(parts) or Path(path).stem
+
+
+def history_tooltip(header):
+    """Every piece of metadata of a log, one per line (shown when the mouse rests on its History line)."""
+    return "\n".join(f"{key}: {header[key]}".replace("\\n", "\n      ")
+                     for key, _ in HISTORY_FIELDS if header.get(key))
 
 
 # ----------------------------------------------------------------------------------------------
@@ -747,8 +817,51 @@ class NotesEdit(QPlainTextEdit):
 # ----------------------------------------------------------------------------------------------
 # History panel (Project Start and Log tabs)
 # ----------------------------------------------------------------------------------------------
+class HistoryViewDialog(QDialog):
+    """History > Edit View: a check box for each piece of metadata a History line can show."""
+
+    def __init__(self, selected, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Edit History View")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(22, 18, 22, 18)
+        layout.setSpacing(9)
+        layout.addWidget(make_label("Show in each History line:"))
+        self.boxes = {}
+        for key, label in HISTORY_FIELDS:
+            box = QCheckBox(label)
+            box.setChecked(key in selected)
+            box.toggled.connect(self._update_ok)
+            layout.addWidget(box)
+            self.boxes[key] = box
+        layout.addSpacing(8)
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        self.ok = self._button("OK", self.accept)
+        buttons.addWidget(self.ok)
+        buttons.addWidget(self._button("Cancel", self.reject))
+        layout.addLayout(buttons)
+        self._update_ok()
+
+    def _button(self, text, handler):
+        button = QPushButton(text)
+        button.setObjectName("action")
+        button.setMinimumSize(110, 36)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.clicked.connect(handler)
+        return button
+
+    def _update_ok(self):
+        self.ok.setEnabled(any(box.isChecked() for box in self.boxes.values()))  # a line needs something
+
+    def selected(self):
+        return [key for key, _ in HISTORY_FIELDS if self.boxes[key].isChecked()]
+
+
 class HistoryPanel(QFrame):
-    """Month drop-down + scrolling list of past tests (Project | Date | Time | Final POS)."""
+    """Month drop-down + scrolling list of past tests. Edit View chooses what each line shows (by default
+    Project | Operator | Date | Time | Final Power | Optimized Power | Final POS); the choice is a setting,
+    so every History list follows it."""
 
     entrySelected = pyqtSignal(str)  # path of the clicked log
 
@@ -757,16 +870,25 @@ class HistoryPanel(QFrame):
         self.settings = settings
         self.top_pad = top_pad
         self._scale = 1.0
+        self._entries = []  # this month's logs (path + header), read once per refresh
         self.setObjectName("box")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(6, 6, 6, 6)
         layout.setSpacing(4)
         row = QHBoxLayout()
         self.title = make_label("History:")
+        self.edit_view = QPushButton("Edit View")
+        self.edit_view.setObjectName("action")
+        self.edit_view.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.edit_view.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.edit_view.setToolTip("Choose which details each History line shows")
+        self.edit_view.clicked.connect(self._edit_view)
         self.month = QComboBox()
         self.month.setObjectName("field")
         self.month.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         row.addWidget(self.title)
+        row.addSpacing(12)
+        row.addWidget(self.edit_view)
         row.addStretch(1)
         row.addWidget(self.month)
         layout.addLayout(row)
@@ -781,12 +903,15 @@ class HistoryPanel(QFrame):
         self._selectable = selectable
         self.month.currentTextChanged.connect(lambda _: self._fill())
         self.list.itemClicked.connect(self._clicked)
+        settings.changed.connect(self._setting_changed)
         self.refresh()
 
     def apply_scale(self, s):
         self._scale = s
         self.layout().setContentsMargins(round(6 * s), round((6 + self.top_pad) * s), round(6 * s), round(6 * s))
         self.title.setFont(self._font(22, bold=True))
+        self.edit_view.setFont(self._font(16, bold=True))
+        self.edit_view.setFixedSize(round(120 * s), round(32 * s))
         self.month.setFont(self._font(17))
         self.month.setFixedWidth(round(210 * s))
         self.list.setFont(self._font(15, bold=True, italic=True))
@@ -813,17 +938,33 @@ class HistoryPanel(QFrame):
         self._fill()
 
     def _fill(self):
+        """Read this month's log headers, then show them."""
+        self._entries = read_history(log_root(self.settings), self.month.currentText())
+        self._render()
+
+    def _render(self):
+        """Build the lines from the headers already read, showing the fields Edit View has chosen."""
+        fields = set(self.settings.get("history_fields"))
         self.list.clear()
-        entries = read_history(log_root(self.settings), self.month.currentText())
-        if not entries:
-            entries = [{"text": "No saved tests for this month.", "path": ""}]
-        for entry in entries:
-            item = QListWidgetItem(entry["text"])
-            item.setData(Qt.ItemDataRole.UserRole, entry["path"])
-            item.setSizeHint(QSize(0, round(39.5 * self._scale)))
-            if not entry["path"]:
+        for entry in self._entries or [None]:
+            if entry is None:
+                item = QListWidgetItem("No saved tests for this month.")
                 item.setFlags(Qt.ItemFlag.NoItemFlags)
+            else:
+                item = QListWidgetItem(history_text(entry["header"], fields, entry["path"]))
+                item.setData(Qt.ItemDataRole.UserRole, entry["path"])
+                item.setToolTip(history_tooltip(entry["header"]))  # everything, whatever the view
+            item.setSizeHint(QSize(0, round(39.5 * self._scale)))
             self.list.addItem(item)
+
+    def _edit_view(self):
+        dialog = HistoryViewDialog(self.settings.get("history_fields"), self.window())
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.settings.set("history_fields", dialog.selected())  # every History list re-renders
+
+    def _setting_changed(self, key, _value):
+        if key == "history_fields":
+            self._render()
 
     def _clicked(self, item):
         path = item.data(Qt.ItemDataRole.UserRole)

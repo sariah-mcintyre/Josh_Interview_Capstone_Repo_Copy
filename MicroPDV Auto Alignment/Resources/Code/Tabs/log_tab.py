@@ -12,11 +12,12 @@ import re
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics
-from PyQt6.QtWidgets import (QAbstractItemView, QFrame, QHeaderView, QLabel, QPushButton, QStyle,
-                             QStyledItemDelegate, QTableView, QVBoxLayout)
+from PyQt6.QtWidgets import (QAbstractItemView, QFrame, QHeaderView, QPushButton, QStyle, QStyledItemDelegate,
+                             QTableView, QVBoxLayout)
 
-from app_utils import (BLACK, CYAN, FONT_FAMILIES, GREY, LIGHT_BLUE, LOG_COLUMNS, NAVY, WHITE, HistoryPanel,
-                       ImageLabel, ScaledCanvas, load_pixmap, read_log_file, set_prop)
+from app_utils import (BLACK, CYAN, FONT_FAMILIES, GREY, LIGHT_BLUE, LOG_COLUMNS, NAVY, WHITE, ElidedLabel,
+                       HistoryPanel, ImageLabel, ScaledCanvas, fmt_date, fmt_optimized, fmt_pos_summary, fmt_power,
+                       fmt_time12, load_pixmap, read_log_file, set_prop)
 
 COLUMNS = LOG_COLUMNS.split(",")  # Time, X (um), Y (um), Z (um), Tip (uDeg), Tilt (uDeg), Power (mW), Input
 INPUT = len(COLUMNS) - 1
@@ -143,16 +144,23 @@ class LogCellDelegate(QStyledItemDelegate):
 
 
 class LogView(QFrame):
-    """White log display: a pinned 'Project: ...  Operator: ...' title above a table of the log rows."""
+    """White log display: the log's metadata pinned at the top (it never scrolls away), a dotted line, then a
+    table of the log rows."""
+
+    GAP = " " * 10  # between the fields on one metadata line
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("box")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(6, 8, 6, 6)
-        layout.setSpacing(6)
-        self.header = QLabel()
-        self.header.setStyleSheet(f"color: {BLACK}; background: transparent;")
+        layout.setSpacing(4)
+        # Project / Operator, Date / Time / Start, Power / Optimized Power / POS, Notes - cut short with '...' if
+        # too long (the same order as the log header and the History lines)
+        self.meta = [ElidedLabel("", BLACK) for _ in range(4)]
+        self.rule = QFrame()
+        self.rule.setFixedHeight(4)
+        self.rule.setStyleSheet(f"QFrame {{ border: none; border-top: 2px dotted {NAVY}; background: transparent; }}")
         self.table = QTableView()
         self.table.setStyleSheet(TABLE_STYLE)
         self.delegate = LogCellDelegate(self.table)
@@ -175,13 +183,29 @@ class LogView(QFrame):
         self.table.setCornerButtonEnabled(False)
         self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._widths = []
-        layout.addWidget(self.header)
+        for label in self.meta:
+            layout.addWidget(label)
+        layout.addSpacing(2)
+        layout.addWidget(self.rule)
         layout.addWidget(self.table, 1)
-        self.set_header("", "")
+        self.set_metadata({"Project": ""})
 
-    def set_header(self, project, operator=None):
-        """Pinned title. `operator` None (logs saved before the Operator box existed) leaves it out."""
-        self.header.setText(f"Project:  {project}" + ("" if operator is None else f"          Operator:  {operator}"))
+    def set_metadata(self, info, final=True):
+        """Show a log's metadata. `info` maps the log-header keys (Project, Operator, Date, Time, Start, Notes,
+        Final POS, Final Power, Optimized Power) to text; missing keys are left out (older logs lack some).
+        `final` False is the current log, whose position and power are the values right now."""
+        def line(*keys):
+            return self.GAP.join(f"{label}:  {info[key]}" for key, label in keys if info.get(key) is not None)
+        pos, power = ("Final POS", "Final Power") if final else ("Current POS", "Current Power")
+        notes = info.get("Notes", "")  # line breaks are stored as \n
+        texts = [line(("Project", "Project"), ("Operator", "Operator")),
+                 line(("Date", "Date"), ("Time", "Time"), ("Start", "Start")),
+                 line(("Final Power", power), ("Optimized Power", "Optimized Power"), ("Final POS", pos)),
+                 "Notes:  " + notes.replace("\\n", "  /  ")]
+        for label, text in zip(self.meta, texts):
+            if label.text() != text:
+                label.setText(text)
+        self.meta[3].setToolTip(notes.replace("\\n", "\n"))  # the whole notes when the line cuts them short
 
     def show_model(self, model):
         """Show one log (the live one or a saved one) with its newest rows in view."""
@@ -202,7 +226,12 @@ class LogView(QFrame):
         title.setFamilies(FONT_FAMILIES)
         title.setBold(True)
         title.setPixelSize(max(7, round(20 * s)))
-        self.header.setFont(title)
+        details = QFont(title)
+        details.setBold(False)
+        details.setPixelSize(max(7, round(18 * s)))
+        for i, label in enumerate(self.meta):
+            label.setFont(title if i == 0 else details)
+            label.setFixedHeight(QFontMetrics(label.font()).height() + 2)
         cells = QFont(title)
         cells.setBold(False)
         cells.setPixelSize(max(7, round(17 * s)))
@@ -256,8 +285,9 @@ class LogTab(ScaledCanvas):
         self.view.table.verticalScrollBar().valueChanged.connect(self._scrolled)
 
         controller.log.lineAdded.connect(self._on_line)
-        controller.projectNameChanged.connect(self._on_names)
-        controller.operatorChanged.connect(self._on_names)
+        for signal in (controller.projectNameChanged, controller.operatorChanged, controller.notesChanged,
+                       controller.sessionStarted):
+            signal.connect(self._live_metadata_changed)
         self.show_current_log()
 
     # -- slots (bound methods, so cross-thread signals are delivered on the GUI thread) -------
@@ -271,20 +301,34 @@ class LogTab(ScaledCanvas):
         self.live_model.append_lines(lines)
         if self.live and self._follow:
             self.view.table.scrollToBottom()
+        if self.live and self.isVisible():
+            self._live_metadata_changed()  # current position / power, refreshed with the rows
 
     def _scrolled(self, value):
         if self.live:
             self._follow = value >= self.view.table.verticalScrollBar().maximum()
 
-    def _on_names(self, _name):
+    def _live_metadata(self):
+        """The current log's metadata as it would be written if the test were saved now."""
+        controller = self.controller
+        start = controller.log.start_time  # None until Begin
+        values = controller.state.log_values()
+        return {"Project": controller.project_name, "Operator": controller.operator_name,
+                "Date": fmt_date(start) if start else "-", "Time": fmt_time12(start) if start else "-",
+                "Start": start.strftime("%Y-%m-%d %H:%M:%S") if start else "-",
+                "Notes": controller.notes_text.replace("\r", "").replace("\n", "\\n"),
+                "Final POS": fmt_pos_summary(values), "Final Power": fmt_power(values[5]),
+                "Optimized Power": fmt_optimized(controller.optimized_power_mw)}
+
+    def _live_metadata_changed(self, *_):
         if self.live:
-            self.view.set_header(self.controller.project_name, self.controller.operator_name)
+            self.view.set_metadata(self._live_metadata(), final=False)
 
     def show_current_log(self):
         self.live = True
         set_prop(self.current_button, "cyan", True)
         self.history.clear_selection()
-        self.view.set_header(self.controller.project_name, self.controller.operator_name)
+        self._live_metadata_changed()
         self._follow = True
         self.view.show_model(self.live_model)
 
@@ -292,11 +336,12 @@ class LogTab(ScaledCanvas):
         self.live = False
         set_prop(self.current_button, "cyan", False)
         header, body = read_log_file(path)
-        self.view.set_header(header.get("Project", ""), header.get("Operator"))
+        self.view.set_metadata(header)
         self.saved_model.set_lines(body)
         self.view.show_model(self.saved_model)
 
     def on_show(self):
         self.history.refresh()
+        self._live_metadata_changed()
         if self.live and self._follow:
             self.view.table.scrollToBottom()
