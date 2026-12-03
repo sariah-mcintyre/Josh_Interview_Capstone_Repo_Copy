@@ -1,17 +1,20 @@
 """Log tab: history of saved tests (with month drop-down) and a live / historical log viewer.
 
 The viewer shows the log as a table - one column per field, one row per entry, rows with a command or
-event tinted - while the log file itself stays plain CSV (see app_utils.py).
+event tinted - while the log file itself stays plain CSV (see app_utils.py). The Input column is as wide as
+its longest text, so when that is wider than the table a scroll bar along the bottom scrolls it sideways.
 Kept cheap: the table only parses the rows it actually draws and paints its cells directly (Qt's general
 cell painter takes about twice as long), new live rows are added in batches (at most every BATCH_MS, the
-log's default sample period), and the live table keeps filling while a saved log is open, so going back to
-the current log is instant.
+log's default sample period), the Input column's width comes from the rows that have an input (commands and
+events - a sample row is skipped without parsing it), and the live table keeps filling while a saved log is
+open, so going back to the current log is instant.
 """
 import csv
+import math
 import re
 
-from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt, QTimer
-from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics
+from PyQt6.QtCore import QAbstractTableModel, QEvent, QModelIndex, Qt, QTimer
+from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics, QFontMetricsF
 from PyQt6.QtWidgets import (QAbstractItemView, QFrame, QHeaderView, QPushButton, QStyle, QStyledItemDelegate,
                              QTableView, QVBoxLayout)
 
@@ -27,6 +30,7 @@ WIDEST = ("2026-12-31 23:59:59.999", "-4000.000", "-4000.000", "-4000.000", "-10
 BATCH_MS = 250
 # Lines written before the logs became CSV: "<time> | POS X=.. Y=.. Z=.. um | TIP=.. TILT=.. uDeg | INPUT=.."
 OLD_LINE = re.compile(r"(\S+ \S+) \| POS X=(\S+) Y=(\S+) Z=(\S+) um \| TIP=(\S+) TILT=(\S+) uDeg \| INPUT=(.*)")
+OLD_NO_INPUT = "INPUT=—"  # how an older sample row (no input) ends; a CSV sample row ends with ','
 ALIGN_TEXT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 ALIGN_NUMBER = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 TABLE_STYLE = f"""
@@ -44,7 +48,7 @@ def parse_row(line):
         if old:
             t, x, y, z, tip, tilt, text = old.groups()
             return [t, x, y, z, tip, tilt, "", "" if text == "—" else text]
-    row = next(csv.reader([line]), [])
+    row = line.split(",") if '"' not in line else next(csv.reader([line]), [])  # (only quotes need the reader)
     return row if len(row) == len(COLUMNS) else [""] * INPUT + [line]
 
 
@@ -56,15 +60,25 @@ class LogTableModel(QAbstractTableModel):
         self._lines = []
         self._rows = {}  # row number -> parsed fields, for the rows that have been drawn
         self._event_brush = QBrush(QColor(LIGHT_BLUE))
+        self.inputs = []  # the Input texts (rows that have one), which size the Input column
 
     @staticmethod
     def _keep(lines):
         return [line for line in lines if line and line != LOG_COLUMNS]  # the names are the table header
 
+    @staticmethod
+    def _input_texts(kept):
+        """The Input text of each kept line that has one (commands and events - a small share of a log).
+        Sample rows are skipped by their last character, without being parsed (a CSV Input text with a comma
+        in it is quoted)."""
+        candidates = [line for line in kept if line[-1] != "," and line[-7:] != OLD_NO_INPUT]
+        return [text for text in (parse_row(line)[INPUT] for line in candidates) if text]
+
     def set_lines(self, lines):
         self.beginResetModel()
         self._lines = self._keep(lines)
         self._rows = {}
+        self.inputs = self._input_texts(self._lines)  # (a new list, so the view measures it again)
         self.endResetModel()
 
     def append_lines(self, lines):
@@ -73,6 +87,7 @@ class LogTableModel(QAbstractTableModel):
             first = len(self._lines)
             self.beginInsertRows(QModelIndex(), first, first + len(lines) - 1)
             self._lines.extend(lines)
+            self.inputs.extend(self._input_texts(lines))
             self.endInsertRows()
 
     def row_fields(self, i):
@@ -101,14 +116,17 @@ class LogTableModel(QAbstractTableModel):
         return None
 
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
-        if role == Qt.ItemDataRole.DisplayRole and orientation == Qt.Orientation.Horizontal:
-            return COLUMNS[section]
+        if orientation == Qt.Orientation.Horizontal:
+            if role == Qt.ItemDataRole.DisplayRole:
+                return COLUMNS[section]
+            if role == Qt.ItemDataRole.TextAlignmentRole and section == INPUT:
+                return ALIGN_TEXT  # Input can be wider than the table: its name stays at the left, in view
         return None
 
 
 class LogCellDelegate(QStyledItemDelegate):
     """Paints a log cell directly: tint for command / event rows, cyan when selected, numbers right-aligned,
-    long Input text cut short with '...'."""
+    Input text cut short with '...' only if its column is ever narrower than the text."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -145,7 +163,7 @@ class LogCellDelegate(QStyledItemDelegate):
 
 class LogView(QFrame):
     """White log display: the log's metadata pinned at the top (it never scrolls away), a dotted line, then a
-    table of the log rows."""
+    table of the log rows, which scrolls sideways when an Input text is wider than the table."""
 
     GAP = " " * 10  # between the fields on one metadata line
 
@@ -170,10 +188,10 @@ class LogView(QFrame):
         rows.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)  # one row height: no measuring every row
         columns = self.table.horizontalHeader()
         columns.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        columns.setStretchLastSection(True)  # Input takes the rest of the width
         columns.setDefaultAlignment(Qt.AlignmentFlag.AlignCenter)
         columns.setHighlightSections(False)
         columns.setSectionsClickable(False)
+        columns.sectionResized.connect(self._column_resized)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -181,8 +199,17 @@ class LogView(QFrame):
         self.table.setWordWrap(False)
         self.table.setTextElideMode(Qt.TextElideMode.ElideRight)
         self.table.setCornerButtonEnabled(False)
-        self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # Sideways scrolling (by pixel: Input can be wider than the whole table); the bar shows only when needed
+        self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.table.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.table.horizontalScrollBar().setObjectName("sideways")  # styled (other sideways bars stay hidden)
+        self.table.viewport().installEventFilter(self)  # its width decides how much room Input has
         self._widths = []
+        self._metrics = None  # of the cell font
+        self._advances = {}  # character -> its width in the cell font
+        self._input_pad = self._input_min = 0
+        self._measured, self._measured_count = None, 0  # the shown log's Input texts, and how many are measured
+        self._widest, self._widest_px = "", 0.0  # the widest of them, and its width
         for label in self.meta:
             layout.addWidget(label)
         layout.addSpacing(2)
@@ -208,18 +235,68 @@ class LogView(QFrame):
         self.meta[3].setToolTip(notes.replace("\\n", "\n"))  # the whole notes when the line cuts them short
 
     def show_model(self, model):
-        """Show one log (the live one or a saved one) with its newest rows in view."""
-        if self.table.model() is not model:
+        """Show one log (the live one or a saved one) with its newest rows in view, scrolled to the left."""
+        shown = self.table.model()
+        if shown is not model:
+            if shown is not None:
+                shown.rowsInserted.disconnect(self._fit_input)
             old = self.table.selectionModel()
             self.table.setModel(model)
             if old is not None:
                 old.deleteLater()  # a view does not delete the selection model it replaces
+            model.rowsInserted.connect(self._fit_input)  # a new row's Input may be the longest yet
             self._apply_widths()  # a new model resets the column widths
+        self._fit_input()
+        self.table.horizontalScrollBar().setValue(0)
         self.table.scrollToBottom()
 
     def _apply_widths(self):
+        header = self.table.horizontalHeader()
+        if header.count() > INPUT:
+            header.setSectionResizeMode(INPUT, QHeaderView.ResizeMode.Fixed)  # sized by _fit_input, not dragged
         for column, width in enumerate(self._widths):
             self.table.setColumnWidth(column, width)
+
+    def _text_width(self, text):
+        """`text`'s width in the cell font, added up from its characters' widths: about 1 us, where measuring
+        the whole text takes about 30 us (kerning only makes the real text a touch narrower)."""
+        advances = self._advances
+        try:
+            return sum(map(advances.__getitem__, text))
+        except KeyError:  # characters not seen yet in this font
+            for char in set(text).difference(advances):
+                advances[char] = self._metrics.horizontalAdvance(char)
+            return sum(map(advances.__getitem__, text))
+
+    def _fit_input(self, *_):
+        """Input gets the rest of the table's width - or more when one of its texts is longer, which brings up
+        the scroll bar along the bottom. Only texts not measured yet are measured."""
+        model = self.table.model()
+        if model is None or self._metrics is None:
+            return
+        inputs = model.inputs
+        if self._measured is not inputs:  # another log, or this one reloaded
+            self._measured, self._measured_count, self._widest, self._widest_px = inputs, 0, "", 0.0
+        if len(inputs) > self._measured_count:
+            for text in set(inputs[self._measured_count:]):  # (repeated commands are measured once)
+                width = self._text_width(text)
+                if width > self._widest_px:
+                    self._widest, self._widest_px = text, width
+            self._measured_count = len(inputs)
+        header = self.table.horizontalHeader()
+        rest = self.table.viewport().width() - sum(map(header.sectionSize, range(INPUT)))
+        width = max(rest, self._input_min, math.ceil(self._widest_px) + self._input_pad if self._widest else 0)
+        if header.count() > INPUT and header.sectionSize(INPUT) != width:
+            header.resizeSection(INPUT, width)
+
+    def _column_resized(self, column, _old, _new):
+        if column != INPUT:
+            self._fit_input()  # a column dragged wider or narrower: Input takes up the difference
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.Resize and watched is self.table.viewport():
+            self._fit_input()  # the window, or the up / down scroll bar coming or going
+        return False
 
     def apply_scale(self, s):
         title = QFont()
@@ -239,12 +316,21 @@ class LogView(QFrame):
         names.setBold(True)
         self.table.setFont(cells)
         self.table.horizontalHeader().setFont(names)
-        self.delegate.set_font(cells, max(2, round(6 * s)))
+        cell_pad = max(2, round(6 * s))
+        self.delegate.set_font(cells, cell_pad)
         cell_metrics, name_metrics = QFontMetrics(cells), QFontMetrics(names)
         pad = round(20 * s)
         self._widths = [max(cell_metrics.horizontalAdvance(value), name_metrics.horizontalAdvance(name)) + pad
                         for name, value in zip(COLUMNS, WIDEST)]
+        # Input: its widest text (only that one is measured again in the new font size), the cell's padding on
+        # both sides, the grid line and a little room at the end
+        self._metrics, self._advances = QFontMetricsF(cells), {}
+        self._widest_px = self._text_width(self._widest) if self._widest else 0.0
+        self._input_pad = 2 * cell_pad + 1 + round(12 * s)
+        self._input_min = name_metrics.horizontalAdvance(COLUMNS[INPUT]) + pad
+        self.table.horizontalScrollBar().setSingleStep(max(4, round(40 * s)))  # per arrow click
         self._apply_widths()
+        self._fit_input()
         self.table.verticalHeader().setDefaultSectionSize(cell_metrics.height() + round(10 * s))
         self.table.horizontalHeader().setFixedHeight(name_metrics.height() + round(14 * s))
 
@@ -281,8 +367,9 @@ class LogTab(ScaledCanvas):
         self._flush_timer = QTimer(self)
         self._flush_timer.setSingleShot(True)
         self._flush_timer.timeout.connect(self._flush)
-        self._follow = True  # keep the newest live row in view until the viewer scrolls up to read
+        self._follow = True  # keep the newest row in view until the viewer scrolls up to read
         self.view.table.verticalScrollBar().valueChanged.connect(self._scrolled)
+        self.view.table.verticalScrollBar().rangeChanged.connect(self._range_changed)
 
         controller.log.lineAdded.connect(self._on_line)
         for signal in (controller.projectNameChanged, controller.operatorChanged, controller.notesChanged,
@@ -305,8 +392,11 @@ class LogTab(ScaledCanvas):
             self._live_metadata_changed()  # current position / power, refreshed with the rows
 
     def _scrolled(self, value):
-        if self.live:
-            self._follow = value >= self.view.table.verticalScrollBar().maximum()
+        self._follow = value >= self.view.table.verticalScrollBar().maximum()
+
+    def _range_changed(self, *_):
+        if self._follow:  # e.g. the sideways scroll bar came up over the last row: keep the newest row in view
+            self.view.table.scrollToBottom()
 
     def _live_metadata(self):
         """The current log's metadata as it would be written if the test were saved now."""
@@ -337,6 +427,7 @@ class LogTab(ScaledCanvas):
         set_prop(self.current_button, "cyan", False)
         header, body = read_log_file(path)
         self.view.set_metadata(header)
+        self._follow = True
         self.saved_model.set_lines(body)
         self.view.show_model(self.saved_model)
 

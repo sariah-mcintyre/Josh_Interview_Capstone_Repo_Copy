@@ -429,16 +429,14 @@ def screenshot_path(settings, project, operator, when):
 
 def read_log_file(path):
     """Return (header dict, body lines) of a saved log."""
-    header, body, in_body = {}, [], False
-    for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
-        if in_body:
-            body.append(line)
-        elif line.startswith("-----"):
-            in_body = True
-        else:
-            key, _, value = line.partition(":")
-            header[key.strip()] = value.strip()
-    return header, body
+    lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+    header = {}
+    for i, line in enumerate(lines):
+        if line.startswith("-----"):
+            return header, lines[i + 1:]  # the body in one go (a line-by-line copy is slow for long logs)
+        key, _, value = line.partition(":")
+        header[key.strip()] = value.strip()
+    return header, []
 
 
 def list_months(root):
@@ -556,14 +554,15 @@ def _scrollbar_arrow_files():
     folder = Path(tempfile.gettempdir()) / "micropdv_ui"
     folder.mkdir(exist_ok=True)
     files = {}
-    for name, up in (("up", True), ("down", False)):
+    triangles = {"up": [(8, 3), (14, 12), (2, 12)], "down": [(2, 4), (14, 4), (8, 13)],
+                 "left": [(3, 8), (12, 2), (12, 14)], "right": [(4, 2), (13, 8), (4, 14)]}
+    for name, points in triangles.items():
         pm = QPixmap(16, 16)
         pm.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pm)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setBrush(QColor(BLACK))
         painter.setPen(Qt.PenStyle.NoPen)
-        points = [(8, 3), (14, 12), (2, 12)] if up else [(2, 4), (14, 4), (8, 13)]
         painter.drawPolygon(QPolygonF([QPointF(*p) for p in points]))
         painter.end()
         path = folder / f"{name}.png"
@@ -616,6 +615,13 @@ def build_stylesheet():
     QScrollBar::down-arrow:vertical {{ image: url("{arrows['down']}"); width: 12px; height: 12px; }}
     QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: {WHITE}; }}
     QScrollBar:horizontal {{ height: 0px; }}
+    QScrollBar#sideways:horizontal {{ background: {WHITE}; height: 22px; margin: 0 18px 0 18px; border: none; }}
+    QScrollBar#sideways::handle:horizontal {{ background: {CYAN}; min-width: 40px; border-radius: 7px; margin: 3px 0; }}
+    QScrollBar#sideways::add-line:horizontal {{ width: 18px; subcontrol-position: right; subcontrol-origin: margin; background: {WHITE}; }}
+    QScrollBar#sideways::sub-line:horizontal {{ width: 18px; subcontrol-position: left; subcontrol-origin: margin; background: {WHITE}; }}
+    QScrollBar#sideways::left-arrow:horizontal {{ image: url("{arrows['left']}"); width: 12px; height: 12px; }}
+    QScrollBar#sideways::right-arrow:horizontal {{ image: url("{arrows['right']}"); width: 12px; height: 12px; }}
+    QScrollBar#sideways::add-page:horizontal, QScrollBar#sideways::sub-page:horizontal {{ background: {WHITE}; }}
     QScrollArea {{ background: transparent; border: none; }}
     QToolTip {{ background: {WHITE}; color: {BLACK}; border: 1px solid {NAVY}; }}
     """
@@ -861,7 +867,8 @@ class HistoryViewDialog(QDialog):
 class HistoryPanel(QFrame):
     """Month drop-down + scrolling list of past tests. Edit View chooses what each line shows (by default
     Project | Operator | Date | Time | Final Power | Optimized Power | Final POS); the choice is a setting,
-    so every History list follows it."""
+    so every History list follows it. Lines are never cut short: when one is wider than the box, a scroll bar
+    along the bottom scrolls the list sideways."""
 
     entrySelected = pyqtSignal(str)  # path of the clicked log
 
@@ -894,8 +901,10 @@ class HistoryPanel(QFrame):
         layout.addLayout(row)
         self.list = QListWidget()
         self.list.setObjectName("box")
-        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.list.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)  # only when a line is too long
+        self.list.setHorizontalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
+        self.list.horizontalScrollBar().setObjectName("sideways")  # styled (other sideways bars stay hidden)
+        self.list.setTextElideMode(Qt.TextElideMode.ElideNone)
         self.list.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.list.setSelectionMode(QListWidget.SelectionMode.SingleSelection if selectable
                                    else QListWidget.SelectionMode.NoSelection)
@@ -915,8 +924,19 @@ class HistoryPanel(QFrame):
         self.month.setFont(self._font(17))
         self.month.setFixedWidth(round(210 * s))
         self.list.setFont(self._font(15, bold=True, italic=True))
-        for i in range(self.list.count()):
-            self.list.item(i).setSizeHint(QSize(0, round(39.5 * s)))
+        self.list.horizontalScrollBar().setSingleStep(max(4, round(40 * s)))  # per arrow click
+        self._size_items()
+
+    def _size_items(self):
+        """Every line as wide as the longest one (or the box, if wider), so the hover / selection colour
+        spans the line however far the list is scrolled sideways."""
+        count = self.list.count()
+        if count:
+            advance = QFontMetrics(self.list.font()).horizontalAdvance
+            width = max(advance(self.list.item(i).text()) for i in range(count)) + round(24 * self._scale)
+            size = QSize(width, round(39.5 * self._scale))
+            for i in range(count):
+                self.list.item(i).setSizeHint(size)
 
     def _font(self, px, bold=False, italic=False):
         font = QFont()
@@ -954,8 +974,8 @@ class HistoryPanel(QFrame):
                 item = QListWidgetItem(history_text(entry["header"], fields, entry["path"]))
                 item.setData(Qt.ItemDataRole.UserRole, entry["path"])
                 item.setToolTip(history_tooltip(entry["header"]))  # everything, whatever the view
-            item.setSizeHint(QSize(0, round(39.5 * self._scale)))
             self.list.addItem(item)
+        self._size_items()
 
     def _edit_view(self):
         dialog = HistoryViewDialog(self.settings.get("history_fields"), self.window())
