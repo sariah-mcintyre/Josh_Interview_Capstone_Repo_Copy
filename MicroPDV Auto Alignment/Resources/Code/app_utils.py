@@ -15,7 +15,7 @@ from types import MappingProxyType
 from PyQt6.QtCore import QObject, QPointF, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette, QPen, QPixmap, QPolygonF, QTransform
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFrame, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                             QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QHBoxLayout, QWidget)
+                             QMessageBox, QPlainTextEdit, QPushButton, QStyle, QVBoxLayout, QHBoxLayout, QWidget)
 
 # ----------------------------------------------------------------------------------------------
 # Paths
@@ -515,12 +515,41 @@ def history_tooltip(header):
 # ----------------------------------------------------------------------------------------------
 # Dialogs
 # ----------------------------------------------------------------------------------------------
+CHECK_ICON = "check"  # show_message(icon=CHECK_ICON): a green check mark (Qt has no built-in one)
+
+
+def check_mark_pixmap(size, ratio=1.0):
+    """A white check mark on a green circle, `size` px across (drawn at the screen's pixel ratio, so it is sharp
+    on high-resolution screens)."""
+    pixmap = QPixmap(round(size * ratio), round(size * ratio))
+    pixmap.setDevicePixelRatio(ratio)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(GREEN))
+    painter.drawEllipse(QRectF(1, 1, size - 2, size - 2))
+    pen = QPen(QColor(WHITE), max(2.0, size * 0.11))
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+    painter.drawPolyline(QPolygonF([QPointF(size * 0.28, size * 0.53), QPointF(size * 0.44, size * 0.68),
+                                    QPointF(size * 0.73, size * 0.36)]))
+    painter.end()
+    return pixmap
+
+
 def show_message(parent, title, text, buttons=("OK",), cancel=None, icon=QMessageBox.Icon.Warning):
-    """Modal dialog with custom buttons. Returns the label of the clicked button."""
+    """Modal dialog with custom buttons. Returns the label of the clicked button. `icon` is a QMessageBox icon
+    or CHECK_ICON."""
     box = QMessageBox(parent)
     box.setWindowTitle(title)
     box.setText(text)
-    box.setIcon(icon)
+    if icon == CHECK_ICON:  # the same size as the style's own message icons
+        size = box.style().pixelMetric(QStyle.PixelMetric.PM_MessageBoxIconSize, None, box)
+        box.setIconPixmap(check_mark_pixmap(size, box.devicePixelRatioF()))
+    else:
+        box.setIcon(icon)
     created = {}
     for label in buttons:
         created[label] = box.addButton(label, QMessageBox.ButtonRole.ActionRole)

@@ -16,10 +16,10 @@ import numpy as np
 import pyqtgraph as pg
 from PyQt6.QtCore import QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QPixmap
-from PyQt6.QtWidgets import QFrame, QGraphicsItem, QLabel, QMessageBox, QPushButton
+from PyQt6.QtWidgets import QFrame, QGraphicsItem, QLabel, QPushButton
 
-from app_utils import (BLACK, BROWN, FONT_FAMILIES, GREEN, NAVY, NUM_MOTORS, RED, TEAL, WHITE, ImageLabel,
-                       NotesEdit, ScaledCanvas, ValueEdit, arrow_pixmaps, fmt_axis, fmt_date, fmt_optimized,
+from app_utils import (BLACK, BROWN, CHECK_ICON, FONT_FAMILIES, GREEN, NAVY, NUM_MOTORS, RED, TEAL, WHITE,
+                       ImageLabel, NotesEdit, ScaledCanvas, ValueEdit, arrow_pixmaps, fmt_axis, fmt_date, fmt_optimized,
                        fmt_power, fmt_time12, is_linear, load_pixmap, make_label, parse_number, screenshot_path,
                        set_prop, show_message, step_interval)
 
@@ -843,7 +843,7 @@ class ControlTab(ScaledCanvas):
         self.buttons["screenshot"].setEnabled(True)
         if saved:
             show_message(self, "Screenshot Saved", f"The Control page and the test details were saved to:\n{path}",
-                         icon=QMessageBox.Icon.Information)
+                         icon=CHECK_ICON)
         else:
             self.controller.log_event(f"SCREENSHOT FAILED ({Path(path).name})")
             show_message(self, "Screenshot Failed", f"The screenshot could not be saved to:\n{path}")
