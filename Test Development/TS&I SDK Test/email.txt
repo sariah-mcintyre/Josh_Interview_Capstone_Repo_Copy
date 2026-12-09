@@ -1,0 +1,21 @@
+Subject: Faster probe-signal (P3) refresh on the PDV controller?
+
+Hello TS&I team,
+
+We're a university capstone team (Team 35) using one of your PDV systems: an 8-slot PDV controller on USB serial, with 90/10 low-power modules (model 104-110200-001A; serials PDV110200A136 and PDV110200A003, in slots 1 and 3) and PDVController 5.10.0. We're building a closed-loop system that moves motorized optics based on the probe signal (P3), so we'd like to read P3 as often as the hardware allows.
+
+What we measured: we polled P3? back to back over serial, waiting for each reply before sending the next query. The controller answered about 23 queries a second with no errors, but the P3 values only changed about every 0.48 s; in between, each reply repeated the last value. P1 refreshes on the same cycle, and D1 about every 0.96 s. In each cycle, slot 3's values change about 0.1 s after slot 1's, so the firmware seems to measure the slots one after another.
+
+Our questions:
+1. What sets the 0.48 s cycle? Does the firmware visit all 8 slots, including empty ones?
+2. Is there a command or setting for a faster P3 refresh, for example measuring only the occupied slots, or one slot continuously?
+3. If not, could a firmware update add one, and what is the fastest refresh the hardware could support?
+4. Is each P3 value a single measurement or an average over the cycle?
+5. Would removing a module (fewer occupied slots) change the refresh rate? And can modules be removed or added with the controller powered on?
+6. Do the modules have an analog output of the probe power that we could digitize directly?
+
+Thank you for your help.
+
+[Your name]
+Team 35 capstone, [university]
+[Your email]

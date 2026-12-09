@@ -1,8 +1,9 @@
 """
 Terminal Status Reads R2 - NKT Koheras BASIK status monitor.
 
-Every 2 s prints the same columns as the NKT CONTROL module table ("status read example.png")
-for every BASIK laser found on the NKT USB port(s). Lasers that stop answering are retried
+Every 2 s prints the NKT CONTROL module table columns ("status read example.png") for every
+BASIK laser found on the NKT USB port(s), except Power and Status: no NKT document says which
+register drives those two (see the README appendix). Lasers that stop answering are retried
 continuously until they come back.
 
 Safe to stop at any time (Ctrl+C or closing the terminal): the script only READS registers,
@@ -10,7 +11,6 @@ it never writes anything to a laser.
 
 Registers: NKT SDK Instruction Manual sec. 6.7 and SDK register file 33.txt.
 Colours:   NKT CONTROL Instruction Manual sec. 3.2.1.
-"PLACE HOLDER" = CONTROL shows the column, but no NKT document says which register drives it.
 """
 import os
 import sys
@@ -27,11 +27,10 @@ RESCAN_S = 10                   # minimum seconds between bus scans while a lase
 ADDRESSES = range(1, 161)       # SDK manual: module addresses are 1-160
 LASER_TYPES = (0x33, 0x36)      # BASIK K1x2 and BASIK MIKRO K0x2 (same registers)
 PORT_READY = 10                 # NKTPDLL port status "open and ready"
-PLACEHOLDER = "PLACE HOLDER"
 EMISSION = {0: "grey", 1: "red"}  # CONTROL manual: emission indicator grey = off, red = on
 
 HEADERS = ["Module", "Reference WL", "Actual WL", "WL offset setpoint", "Actual WL offset",
-           "Power", "Status", "Power input (mW)", "Power setpoint", "Actual power",
+           "Power input (mW)", "Power setpoint", "Actual power",
            "Power setpoint", "Actual power", "Emission", "Interlock", "Error code",
            "Module Serial", "FW Version", "Module Temp", "User Text"]
 
@@ -79,20 +78,19 @@ def read_row(port, address):
     wl_offset = reg(nkt.registerReadS32, 0x72)  # measured wavelength offset, 0.1 pm units
     status = reg(nkt.registerReadU16, 0x66)     # status bits
     error = reg(nkt.registerReadU8, 0x67)       # error code, 0 = no error
+    emission = reg(nkt.registerReadU8, 0x30)    # 0 = off, 1 = on
     return [
         f"{address}:",
         f"{ref_wl / 1e4:.4f} nm",
         f"{(ref_wl + wl_offset) / 1e4:.4f} nm",
         f"{reg(nkt.registerReadS16, 0x2A) / 10:.1f} pm",
         f"{wl_offset / 10:.1f} pm",
-        PLACEHOLDER,                            # Power: no NKT document describes this indicator
-        PLACEHOLDER,                            # Status: CONTROL reads an undocumented LED register
         "",                                     # Power input: BASIK has none (blank in CONTROL too)
         f"{reg(nkt.registerReadU16, 0x22) / 100:.2f} mW",
         f"{reg(nkt.registerReadU16, 0x17) / 100:.2f} mW",
         f"{reg(nkt.registerReadS16, 0xA0) / 100:.2f} dBm",
         f"{reg(nkt.registerReadS16, 0x90) / 100:.2f} dBm",
-        EMISSION.get(reg(nkt.registerReadU8, 0x30), PLACEHOLDER),
+        EMISSION.get(emission, str(emission)),  # any undocumented value is shown as its number
         "red" if status & 0b10 else "green",    # bit 1 "Interlock off"; CONTROL: red = interlock low
         str(error) if error else "",
         reg(nkt.registerReadAscii, 0x65),
